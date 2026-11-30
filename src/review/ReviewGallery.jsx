@@ -1,10 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import {reviewRequest as api, reviewTokenKey, savedReviewToken} from './reviewApi.js';
+import ReviewContactSheet from './ReviewContactSheet.jsx';
 import './review.css';
 const emptyRating={likeness:'',bottle:'',quality:0,issues:[],notes:''};
 const issueLabels={'face-shape':'Face shape',eyes:'Eyes',nose:'Nose',lips:'Lips',age:'Age',skin:'Skin texture',hair:'Hair','missing-person':'Missing person'};
 const likenessLabels={'clearly-me':'Everyone recognizable','mostly-me':'Some likeness drift','not-me':'One or more unrecognizable'};
 const reviewIdFromHash = () => location.hash.match(/^#\/review\/(\d{13}-[a-f0-9]{6})$/)?.[1] || '';
+const isContactSheet = () => location.hash === '#/review/contact-sheet';
 function ReviewImage({id,kind,token,label}) {
   const [url,setUrl]=useState(''),[error,setError]=useState('');
   useEffect(()=>{
@@ -28,6 +30,7 @@ function ReviewDetail({record,token,onSaved}) {
   };
   return <article className="review-detail">
     <header><h2>{record.styleLabel||'Earlier generation'}</h2><p>{new Date(record.createdAt).toLocaleString()} · {record.status}{record.durationMs?` · ${(record.durationMs/1000).toFixed(1)}s`:''}</p></header>
+    {record.verdict && <p className="review-detail-verdict">{record.verdict==='approved'?'✅ Approved':'❌ Rejected'} in contact sheet</p>}
     {record.compositionVersion && record.compositionVersion < 3 && <p className="review-notice">Earlier artwork layout. New portraits use fixed placement and face-clearance checks.</p>}
     {record.legacy&&<p className="review-notice">Earlier generation: the image below is the saved booth source. The exact resized fal input, original prompt, and model settings were not recorded.</p>}
     <div className="review-pair">
@@ -54,6 +57,7 @@ function ReviewDetail({record,token,onSaved}) {
 export default function ReviewGallery() {
   const [token,setToken]=useState(savedReviewToken),[draft,setDraft]=useState('');
   const [records,setRecords]=useState([]),[selected,setSelected]=useState(''),[filter,setFilter]=useState('all'),[error,setError]=useState(''),[loading,setLoading]=useState(false),[loaded,setLoaded]=useState(false);
+  const [sheet,setSheet]=useState(isContactSheet),[imageKind,setImageKind]=useState('composition');
   const pending=useRef(null);
   const revision=useRef(null);
   const load=async (value,background=false)=>{
@@ -102,19 +106,32 @@ export default function ReviewGallery() {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange', refresh);};
   },[loaded,token]);
   useEffect(()=>{
-    const sync=()=>setSelected(reviewIdFromHash());
+    const sync=()=>{setSelected(reviewIdFromHash());setSheet(isContactSheet());};
     window.addEventListener('hashchange',sync);
     return()=>window.removeEventListener('hashchange',sync);
   },[]);
-  const visible=records.filter(r=>filter==='all'||(filter==='unrated'?!r.rating:r.rating?.likeness==='not-me'));
-  const record=records.find(r=>r.id===selected);
+  const visible=records.filter(r=>filter==='all'||
+    (filter==='unreviewed'?!r.verdict:filter==='approved'||filter==='rejected'?r.verdict===filter:
+      filter==='unrated'?!r.rating:r.rating?.likeness==='not-me'));
+  const record=records.find(r=>r.id===selected)||(!selected?records[0]:undefined);
+  const onSaved=updated=>{cancelLoad();setLoading(false);setRecords(list=>list.map(r=>r.id===updated.id?updated:r));};
+  const approved=records.filter(r=>r.verdict==='approved').length,rejected=records.filter(r=>r.verdict==='rejected').length;
   return <main className="review-page">
     <header className="review-header"><div><span>RiiFFS / LUNAR</span><h1>Portrait review</h1></div><a href={import.meta.env.BASE_URL}>Back to booth</a></header>
     {!loaded?<form className="review-login" onSubmit={e=>{e.preventDefault();void load(draft);}}><label>Review access code<input type="password" autoComplete="current-password" value={draft} onChange={e=>setDraft(e.target.value)} required/></label><button disabled={loading}>Open reviews</button><p role="alert">{error}</p></form>:<>
-      <div className="review-toolbar"><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All generations</option><option value="unrated">Not rated</option><option value="identity">Identity drift</option></select></label><span>{visible.length} generations</span><button onClick={()=>load(token)} disabled={loading}>Refresh</button><button onClick={()=>{cancelLoad();setLoading(false);setError('');sessionStorage.removeItem(reviewTokenKey);localStorage.removeItem(reviewTokenKey);setToken('');setDraft('');setRecords([]);setLoaded(false);}}>Lock</button></div>
+      <nav className="review-view-switch" aria-label="Review view">
+        <a href="#/review/contact-sheet" aria-current={sheet?'page':undefined}>Contact sheet</a>
+        <a href={selected?`#/review/${selected}`:'#/review'} aria-current={!sheet?'page':undefined}>Detailed review</a>
+      </nav>
+      <div className="review-toolbar"><label>Show <select aria-label="Filter generations" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All generations</option><option value="unreviewed">No quick verdict</option><option value="approved">✅ Approved</option><option value="rejected">❌ Rejected</option><option value="unrated">No detailed rating</option><option value="identity">Identity drift</option></select></label>
+        {sheet && <label>Image <select aria-label="Review image" value={imageKind} onChange={e=>setImageKind(e.target.value)}><option value="composition">Finished composition</option><option value="output">AI portrait</option></select></label>}
+        <span>{visible.length} generations</span><button onClick={()=>load(token)} disabled={loading}>Refresh</button><button onClick={()=>{cancelLoad();setLoading(false);setError('');sessionStorage.removeItem(reviewTokenKey);localStorage.removeItem(reviewTokenKey);setToken('');setDraft('');setRecords([]);setLoaded(false);}}>Lock</button></div>
       {error&&<p role="alert">{error}</p>}
-      <div className="review-layout"><aside aria-label="Generations">{visible.map(r=><button key={r.id} aria-pressed={r.id===selected} data-rated={Boolean(r.rating)} onClick={()=>{setSelected(r.id);location.hash=`/review/${r.id}`;}}><strong>{r.styleLabel||'Earlier generation'}</strong><span>{new Date(r.createdAt).toLocaleString()}</span><small>{likenessLabels[r.rating?.likeness]||'Not rated'} · {r.status}</small></button>)}{!visible.length&&<p>No matching generations.</p>}</aside>
-      {record?<ReviewDetail key={record.id} record={record} token={token} onSaved={updated=>{cancelLoad();setLoading(false);setRecords(list=>list.map(r=>r.id===updated.id?updated:r));}}/>:<p>{selected ? 'This generation was not found in this review archive.' : 'No generations yet.'}</p>}</div>
+      {sheet?<>
+        <div className="review-contact-intro"><p>Click a photo to ✅ approve. Double-click to ❌ reject.</p><span>{approved} approved · {rejected} rejected · {records.length-approved-rejected} unreviewed</span></div>
+        <ReviewContactSheet records={visible} token={token} kind={imageKind} onSaved={onSaved}/>
+      </>:<div className="review-layout"><aside aria-label="Generations">{visible.map(r=><button key={r.id} aria-pressed={r.id===selected} data-rated={Boolean(r.rating||r.verdict)} onClick={()=>{setSelected(r.id);location.hash=`/review/${r.id}`;}}><strong>{r.styleLabel||'Earlier generation'}</strong><span>{new Date(r.createdAt).toLocaleString()}</span><small>{r.verdict==='approved'?'✅ ':r.verdict==='rejected'?'❌ ':''}{likenessLabels[r.rating?.likeness]||'Not rated'} · {r.status}</small></button>)}{!visible.length&&<p>No matching generations.</p>}</aside>
+      {record?<ReviewDetail key={record.id} record={record} token={token} onSaved={onSaved}/>:<p>{selected ? 'This generation was not found in this review archive.' : 'No generations yet.'}</p>}</div>}
     </>}
   </main>;
 }

@@ -12,3 +12,31 @@
 .review-rating,.review-prompt {margin-top:24px;padding:22px;border:1px solid #354056;border-radius:12px;background:#121927;}.review-rating h3 {margin-top:0;}.review-rating p {color:#bec8da;}.review-fields {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}.review-rating label,.review-login label {display:grid;gap:8px;}.review-rating fieldset {margin:18px 0;padding:16px;border:1px solid #465268;display:flex;gap:16px;flex-wrap:wrap;}.review-rating fieldset label {display:flex;align-items:center;}.review-rating textarea {width:100%;resize:vertical;}.review-rating button {margin:16px 16px 0 0;background:#553564;}.review-prompt summary {cursor:pointer;}.review-prompt pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65;}.review-login {max-width:480px;margin:60px auto;display:grid;gap:20px;}
 @media(max-width:800px){.review-layout {grid-template-columns:1fr;}.review-layout aside {display:flex;max-height:140px;}.review-layout aside button {min-width:190px;}.review-fields {grid-template-columns:1fr;}.review-image img {height:300px;}}
 @media(max-width:480px){.review-pair {grid-template-columns:1fr;}}
+.review-view-switch {display:flex;gap:8px;margin:0 0 24px;flex-wrap:wrap;}
+.review-view-switch a {padding:11px 16px;border:1px solid #354056;border-radius:9px;text-decoration:none;color:#bdc9df;}
+.review-view-switch a[aria-current="page"] {background:#30233d;border-color:#ba91d3;color:#fff;}
+.review-toolbar label {display:flex;gap:10px;align-items:center;}
+.review-contact-intro {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 24px;}
+.review-contact-intro p {margin:0;line-height:1.6;}
+.review-contact-intro>span {color:#aebdd5;font-size:14px;}
+.review-contact-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px;align-items:start;}
+.review-contact-card {min-width:0;border:2px solid #354056;background:#121927;border-radius:12px;overflow:hidden;transition:border-color .15s,box-shadow .15s;}
+.review-contact-card[data-verdict="approved"] {border-color:#70cba1;box-shadow:0 0 0 1px #70cba122;}
+.review-contact-card[data-verdict="rejected"] {border-color:#e08b96;box-shadow:0 0 0 1px #e08b9622;}
+.review-page .review-contact-photo {display:block;position:relative;width:100%;aspect-ratio:2/3;padding:0;border:0;border-radius:0;background:#070b13;overflow:hidden;user-select:none;touch-action:manipulation;}
+.review-contact-photo img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.review-contact-placeholder {display:grid;place-items:center;height:100%;padding:24px;color:#91a0b9;font-size:13px;}
+.review-contact-verdict,.review-contact-saving {position:absolute;left:10px;top:10px;border-radius:6px;padding:7px 9px;font-size:12px;background:#0b142deb;color:#fff;pointer-events:none;}
+.review-contact-saving {top:auto;bottom:10px;font-size:11px;}
+.review-contact-caption {padding:14px 12px;display:grid;gap:7px;}
+.review-contact-caption strong {font-size:14px;overflow-wrap:anywhere;}
+.review-contact-caption time,.review-contact-caption>small {font-size:11px;color:#b0bfd5;}
+.review-contact-id {font:10px ui-monospace,monospace;color:#8f9db4;overflow-wrap:anywhere;}
+.review-contact-actions {display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;}
+.review-page .review-contact-actions button {padding:7px 9px;min-height:36px;min-width:36px;font-size:15px;}
+.review-page .review-contact-actions button[aria-pressed="true"] {background:#354159;border-color:#b8c6db;}
+.review-page .review-contact-actions .review-contact-clear {font-size:11px;padding:7px;}
+.review-contact-actions a {margin-left:auto;font-size:12px;padding:8px 0;text-decoration:none;}
+.review-contact-error {color:#ffabb5;font-size:12px;line-height:1.4;margin:6px 0 0;}
+.review-detail-verdict {color:#d7e3ef;}
+@media(max-width:480px){.review-contact-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.review-contact-caption {padding:11px 9px;}.review-contact-caption strong {font-size:12px;}.review-contact-actions {gap:4px;}.review-contact-actions a {font-size:11px;}.review-contact-intro {font-size:14px;}}
