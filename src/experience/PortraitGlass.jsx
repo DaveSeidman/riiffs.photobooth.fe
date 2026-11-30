@@ -1,6 +1,7 @@
 import { Component, Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { VideoTexture, SRGBColorSpace } from "three";
+import FragranceDisplays from "./FragranceBottle.jsx";
 import GlassScene from "../glass/GlassScene.jsx";
 import BoothPostprocessing from "../glass/BoothPostprocessing.jsx";
 import { glassDefaults } from "../glass/settings.js";
@@ -11,6 +12,7 @@ class GlassBoundary extends Component {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch() { this.props.onFailure?.(); }
   render() {
     return this.state.failed ? null : this.props.children;
   }
@@ -18,14 +20,22 @@ class GlassBoundary extends Component {
 export default function PortraitGlass({
   videoRef,
   facesRef,
-  canvasRef,
+  captureRef,
   visible,
+  displays,
+  displayPhoto,
+  onDisplaysReady,
+  onScentChange,
+  onFailure,
+  cameraLive,
+  freeze,
   recede,
+  retaking,
   settings = glassDefaults,
 }) {
   const motionInfo = useRef({rear:0,focusDistance:8});
   const [source, setSource] = useState(null);
-  const vision = useSelfieVision(videoRef, settings.segmentation ?? true, settings, visible);
+  const vision = useSelfieVision(videoRef, cameraLive && (settings.segmentation ?? true), settings, visible);
   useEffect(() => {
     const video = videoRef.current;
     if (!video?.videoWidth) return;
@@ -38,15 +48,15 @@ export default function PortraitGlass({
       mirror: true,
     });
     return () => texture.dispose();
-  }, [videoRef]);
-  if (!source) return null;
+  }, [videoRef,cameraLive]);
+  if (!source && !displays) return null;
   return (
-    <div className="lunar-glass-preview" style={{ visibility: visible ? "visible" : "hidden" }}>
-      <GlassBoundary>
+    <div className={`lunar-glass-preview${displays ? " displays" : ""}`} style={{ visibility: visible || displays ? "visible" : "hidden" }}>
+      <GlassBoundary onFailure={onFailure}>
         <Canvas
-          frameloop={visible ? "always" : "never"}
+          frameloop={freeze ? "demand" : visible || displays ? "always" : "never"}
           camera={{ position: [0, 0, 8], fov: 38 }}
-          dpr={1}
+          dpr={[1, 1.75]}
           gl={{
             antialias: false,
             preserveDrawingBuffer: true,
@@ -54,16 +64,19 @@ export default function PortraitGlass({
           }}
         >
           <Suspense fallback={null}>
+            {displays ? <FragranceDisplays key={displayPhoto} photo={displayPhoto} retaking={retaking} onReady={onDisplaysReady}/> : <>
             <GlassScene
+              onScentChange={onScentChange}
               source={source}
               vision={vision}
               facesRef={facesRef}
               settings={settings}
-              canvasRef={canvasRef}
+              captureRef={captureRef}
               recede={recede}
               motionInfo={motionInfo}
             />
             <BoothPostprocessing settings={settings} motionInfo={motionInfo} />
+            </>}
           </Suspense>
         </Canvas>
       </GlassBoundary>

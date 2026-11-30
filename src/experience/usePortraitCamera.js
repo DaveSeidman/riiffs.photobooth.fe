@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFaceWorker } from "./useFaceWorker.js";
 import { withDeadline } from "./withDeadline.js";
 import { countPhotoFaces } from "./countPhotoFaces.js";
 
-export function usePortraitCamera() {
+export function usePortraitCamera(previewActive = false) {
   const videoRef = useRef(null),
     stream = useRef(null),
     version = useRef(0),
@@ -65,38 +66,32 @@ export function usePortraitCamera() {
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     };
   }, [start, stop]);
+  const tracking = status === "Live camera" && !photo && !previewActive;
+  const candidate = useRef({count:0, repeats:0});
   useEffect(() => {
-    if (status !== "Live camera" || photo) return;
-    let cancelled=false, busy=false, timer, candidate=0, repeats=0;
-    const worker=new Worker(`${import.meta.env.BASE_URL}vision/portrait-worker.js`);
-    const canvas=document.createElement("canvas"), context=canvas.getContext("2d");
-    const tick=async()=>{
-      const video=videoRef.current;
-      if(cancelled || busy || !video?.videoWidth || video.paused || document.hidden) return;
-      busy=true;
-      try {
-        const width=Math.min(640,video.videoWidth), height=Math.round(width*video.videoHeight/video.videoWidth);
-        if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
-        context.drawImage(video,0,0,width,height);
-        const bitmap=await createImageBitmap(canvas);
-        if(cancelled) {bitmap.close();return;}
-        worker.postMessage({type:"frame",bitmap,timestamp:performance.now()},[bitmap]);
-      } catch {busy=false;}
-    };
-    worker.onmessage=({data})=>{
-      if(cancelled) return;
-      if(data.type==="ready") {timer=setInterval(tick,125);void tick();}
-      else if(data.type==="faces") {
-        busy=false;facesRef.current=data.faces;
-        const n=data.faces.length;
-        if(candidate===n) repeats++;else {candidate=n;repeats=1;}
-        if(repeats>=3) setDetected(n);
-      } else if(data.type==="error") {busy=false;clearInterval(timer);facesRef.current=[];}
-    };
-    worker.onerror=()=>{busy=false;clearInterval(timer);facesRef.current=[];};
-    worker.postMessage({type:"init"});
-    return ()=>{cancelled=true;clearInterval(timer);facesRef.current=[];worker.terminate();};
-  }, [status, photo]);
+    if (tracking) {
+      candidate.current = {count:0, repeats:0};
+      facesRef.current = [];
+      setDetected(0);
+    }
+  }, [tracking]);
+  useFaceWorker(videoRef, status === "Live camera", tracking, "portrait-worker.js", {
+    draw(context,video) {
+      const width = Math.min(640,video.videoWidth);
+      const height = Math.round(width*video.videoHeight/video.videoWidth);
+      const canvas = context.canvas;
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      context.drawImage(video,0,0,width,height);
+    },
+    onFaces({faces}) {
+      facesRef.current = faces;
+      const n = faces.length;
+      const previous = candidate.current;
+      candidate.current = {count:n,repeats:previous.count === n ? previous.repeats+1 : 1};
+      if (candidate.current.repeats >= 3) setDetected(n);
+    },
+    onError() { facesRef.current = []; setDetected(0); },
+  });
   const capture = async () => {
     const video = videoRef.current;
     if (!video?.videoWidth)

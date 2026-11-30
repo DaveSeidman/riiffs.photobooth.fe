@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { DataTexture, LinearFilter, RedFormat, UnsignedByteType } from "three";
 
-import { blurMask, blendMask } from "./maskSmoothing.js";
+import { blendMask } from "./maskSmoothing.js";
 
 export function useSelfieVision(videoRef, enabled, settings = {}, visible = true) {
   const options = useRef(settings);
@@ -42,7 +42,7 @@ export function useSelfieVision(videoRef, enabled, settings = {}, visible = true
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         const bitmap = await createImageBitmap(canvas);
         if (cancelled) { bitmap.close(); return; }
-        worker.postMessage({type:"frame", bitmap, timestamp:time}, [bitmap]);
+        worker.postMessage({type:"frame", bitmap, timestamp:time, blurRadius:options.current.maskBlur ?? 4}, [bitmap]);
       } catch (error) { busy = false; vision.current.status = error.message; }
     };
     worker.onmessage = ({data}) => {
@@ -51,7 +51,7 @@ export function useSelfieVision(videoRef, enabled, settings = {}, visible = true
         vision.current.status = "running";
         animation = requestAnimationFrame(tick);
       } else if (data.type === "mask") {
-        target = blurMask(new Uint8Array(data.data), data.width, data.height, options.current.maskBlur ?? 4);
+        target = new Float32Array(data.data);
         if (width !== data.width || height !== data.height) {
           width = data.width; height = data.height;
           current = new Float32Array(target);

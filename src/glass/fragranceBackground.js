@@ -43,7 +43,9 @@ export const fragranceBackgroundFragment = `
       // The transparent gap reveals the live camera underneath during development.
       // It begins beyond the neon halo, not beneath the glowing tube.
       vec2 radius=maskTexel*outlineExtent+screenTexel*(outlineOffset+clearGap);
-      float windowMask=smoothstep(threshold-softness,threshold+softness,expandMask(uv,radius));
+      float windowMask = 1.;
+      if (texture2D(mask,uv).r < threshold+softness)
+        windowMask=smoothstep(threshold-softness,threshold+softness,expandMask(uv,radius));
       vec2 p=(vUv-.5)*vec2(imageAspect,1.)*2.;
       // Evaluate both worlds only during the transition.
       vec3 artwork;

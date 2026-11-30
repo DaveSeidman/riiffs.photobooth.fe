@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { createPortal, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
-import { BackSide } from 'three';
+import { BackSide, CubeCamera, HalfFloatType, Scene, WebGLCubeRenderTarget } from 'three';
 
 // A simulated HDR room: the LDR webcam is wrapped around the glass, with a
 // restrained highlight lift and studio strips to retain readable bottle edges.
@@ -30,13 +31,41 @@ function CameraRoom({source,strength}) {
       `}/>
   </mesh>;
 }
+// Refresh reflections from the room at 10 Hz. Bottle motion and highlights
+// still render at display speed between changes to the environment texture.
+function LiveEnvironment({source, children, still}) {
+  const room = useMemo(() => new Scene(), []);
+  const target = useMemo(() => new WebGLCubeRenderTarget(64, {type:HalfFloatType}), []);
+  const camera = useMemo(() => new CubeCamera(.1, 1000, target), [target]);
+  const lastUpdate = useRef(-Infinity);
+  const lastVideoTime = useRef(-1);
+  useEffect(() => () => target.dispose(), [target]);
+  useFrame(({gl,clock}) => {
+    if (still && lastUpdate.current !== -Infinity) return;
+    const now = clock.elapsedTime;
+    const videoTime = source.texture.image?.currentTime;
+    if (now-lastUpdate.current < .1 || (videoTime != null && videoTime === lastVideoTime.current)) return;
+    const autoClear = gl.autoClear;
+    try {
+      gl.autoClear = true;
+      camera.update(gl,room);
+      lastUpdate.current = now;
+      lastVideoTime.current = videoTime;
+    } finally { gl.autoClear = autoClear; }
+  }, -2);
+  return <>
+    {createPortal(children,room)}
+    <Environment map={target.texture} />
+  </>;
+}
 export default function CameraEnvironment({source,settings}) {
   const live=settings.cameraEnvironment !== false;
-  return <Environment resolution={live?64:256} frames={live?Infinity:1}>
+  const lights = <>
     {live && <CameraRoom source={source} strength={settings.cameraEnvironmentStrength ?? .8}/>}
     <Lightformer form="rect" intensity={live?2:8} color="white" scale={[.65,7,1]} position={[-3,1,3]} rotation={[0,.5,0]}/>
     <Lightformer form="rect" intensity={live?1.5:5} color="#eceaff" scale={[1,6,1]} position={[3,0,2]} rotation={[0,-.6,0]}/>
     <Lightformer form="rect" intensity={live?1.5:5} color="white" scale={[6,.6,1]} position={[0,4,1]} rotation={[Math.PI/2,0,0]}/>
     <Lightformer form="ring" intensity={live ? .7 : 3} color="#ffd6e6" scale={3} position={[0,1,-4]} rotation={[0,Math.PI,0]}/>
-  </Environment>;
+  </>;
+  return live ? <LiveEnvironment source={source} still={settings.stillEnvironment}>{lights}</LiveEnvironment> : <Environment resolution={256} frames={1}>{lights}</Environment>;
 }

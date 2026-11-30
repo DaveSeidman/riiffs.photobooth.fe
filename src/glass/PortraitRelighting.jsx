@@ -47,13 +47,18 @@ const fragmentShader = `
     vec2 maskUv = vec2(vUv.x, 1.0-vUv.y);
     float confidence = texture2D(mask, maskUv).r;
     float alpha = smoothstep(threshold-softness, threshold+softness, confidence);
-    vec2 offsetRadius=screenTexel*outlineOffset;
-    float inner = smoothstep(threshold-softness, threshold+softness, expandMask(maskUv,offsetRadius));
-    float outer = smoothstep(threshold-softness, threshold+softness, expandMask(maskUv,offsetRadius+maskTexel*outlineWidth));
-    float halo = smoothstep(threshold-softness*.75, threshold+softness*.75, expandMask(maskUv,offsetRadius+maskTexel*outlineWidth*1.6));
-    float tube = max(0., outer-inner);
-    float glow = max(0., halo-outer) * .18;
-    float neonAlpha = clamp((tube+glow)*outlineStrength,0.,.98);
+    float tube = 0.;
+    float neonAlpha = 0.;
+    // Fully covered pixels cannot show any of the three outline rings.
+    if (alpha < 1. && outlineStrength > 0.) {
+      vec2 offsetRadius=screenTexel*outlineOffset;
+      float inner = smoothstep(threshold-softness, threshold+softness, expandMask(maskUv,offsetRadius));
+      float outer = smoothstep(threshold-softness, threshold+softness, expandMask(maskUv,offsetRadius+maskTexel*outlineWidth));
+      float halo = smoothstep(threshold-softness*.75, threshold+softness*.75, expandMask(maskUv,offsetRadius+maskTexel*outlineWidth*1.6));
+      tube = max(0., outer-inner);
+      float glow = max(0., halo-outer) * .18;
+      neonAlpha = clamp((tube+glow)*outlineStrength,0.,.98);
+    }
     float compositeAlpha = alpha + neonAlpha*(1.-alpha);
     if (compositeAlpha < .005) discard;
     if (objectMaskPass > .5) { gl_FragColor=vec4(0.,0.,0.,compositeAlpha); return; }
@@ -94,8 +99,11 @@ const fragmentShader = `
     vec3 neon = mix(outlineColor, mix(outlineColor, vec3(1.), .7), clamp(tube*1.3,0.,.65));
     vec3 composite = (colour*alpha + neon*neonAlpha*(1.-alpha)) / max(compositeAlpha,.001);
     gl_FragColor = showMask > .5 ? vec4(vec3(confidence),max(alpha,neonAlpha)) : vec4(composite, compositeAlpha);
-    if (objectMaskPass > .5) gl_FragColor.rgb = vec3(0.0);
     #include <colorspace_fragment>
+    if (showMask < .5) {
+      float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
+      gl_FragColor.rgb += grain * (1.-smoothstep(1.1,2.8,nearest)) * alpha / 255.;
+    }
   }`;
 
 export default function PortraitRelighting({ source, settings, vision, facesRef, pose }) {

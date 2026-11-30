@@ -2,7 +2,7 @@ import { detectPortraitFaces } from "./detectPortraitFaces.js";
 
 let detectorPromise;
 
-export async function countPhotoFaces(blob) {
+export async function photoFaceBoxes(source, {maxFaces = 4} = {}) {
   let bitmap;
   try {
     if (!detectorPromise) detectorPromise = (async () => {
@@ -15,15 +15,19 @@ export async function countPhotoFaces(blob) {
       });
     })().catch(error => { detectorPromise = null; throw error; });
     const detector = await detectorPromise;
-    bitmap = await createImageBitmap(blob);
+    bitmap = await createImageBitmap(source);
     const scale = Math.min(1,1536/Math.max(bitmap.width,bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width*scale);
     canvas.height = Math.round(bitmap.height*scale);
     canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
-    return detectPortraitFaces(canvas,input=>detector.detect(input)).length;
+    return detectPortraitFaces(canvas,input=>detector.detect(input),undefined,maxFaces);
   } catch (error) {
     console.warn("[Lunar portrait count]", error.message);
     return null;
   } finally { bitmap?.close(); }
+}
+
+export async function countPhotoFaces(blob) {
+  return (await photoFaceBoxes(blob))?.length ?? null;
 }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { addAfterEffect, useFrame, useThree } from "@react-three/fiber";
 import {
   MeshTransmissionMaterial,
   OrbitControls,
@@ -26,16 +26,12 @@ function BoothOrbit({ settings, recede }) {
     enableDamping dampingFactor={0.08} minDistance={3} maxDistance={16} />;
 }
 
-function Backdrop({ source, settings, progress, pose, vision }) {
+function Backdrop({ source, settings }) {
   const { viewport, camera, controls } = useThree();
-  const group = useRef(), image = useRef(), shadow = useRef();
+  const group = useRef(), image = useRef();
   const direction = useMemo(() => new Vector3(), []);
-  const projected = useMemo(() => new Vector3(), []);
   const origin = useMemo(() => new Vector3(), []);
-  const shadowUniforms = useMemo(() => ({ strength: { value: 1 } }), []);
-  useFrame((_, delta) => {
-    if (!shadow.current) return;
-    const p = progress.current;
+  useFrame(() => {
     // Keep the live feed facing the viewer as the camera orbits the model.
     const distance = camera.position.distanceTo(controls?.target ?? origin) + Math.max(2.2,(settings.headOrbitDepth ?? 1.6)+.8);
     camera.getWorldDirection(direction);
@@ -44,15 +40,6 @@ function Backdrop({ source, settings, progress, pose, vision }) {
     const view = viewport.getCurrentViewport(camera, group.current.position);
     const width = Math.max(view.width, view.height * source.width / source.height);
     image.current.scale.set(source.mirror ? -width : width, width * source.height / source.width, 1);
-    image.current.material.color.setScalar(1);
-    projected.copy(pose.current.position).project(camera);
-    shadow.current.position.set(
-      projected.x * view.width / 2 + 0.16 * (1 - p),
-      projected.y * view.height / 2 - 0.18 * (1 - p),
-      0.05,
-    );
-    shadow.current.scale.set(4.7 * (1 - 0.76 * p), 3.6 * (1 - 0.76 * p), 1);
-    shadowUniforms.strength.value = 0;
   });
   const view = viewport.getCurrentViewport(camera, [0, 0, -2.2]);
   const imageAspect = source.width / source.height;
@@ -68,23 +55,13 @@ function Backdrop({ source, settings, progress, pose, vision }) {
         <planeGeometry />
         <meshBasicMaterial map={source.texture} toneMapped={false} />
       </mesh>
-      <mesh ref={shadow} position={[0.16, -0.18, 0.05]} scale={[4.7, 3.6, 1]}>
-        <planeGeometry />
-        <shaderMaterial
-          transparent
-          depthWrite={false}
-          uniforms={shadowUniforms}
-          vertexShader={`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`uniform float strength; varying vec2 vUv;void main(){float d=length((vUv-.5)*2.);gl_FragColor=vec4(.025,.018,.055,(1.-smoothstep(.25,1.,d))*.23*strength);}`}
-        />
-      </mesh>
     </group>
   );
 }
 
-function TransmissionGlass({ settings }) {
+function TransmissionGlass({ settings, materialRef }) {
   return (
-    <MeshTransmissionMaterial
+    <MeshTransmissionMaterial ref={materialRef}
       backside={settings.backside ?? true}
       samples={6}
       resolution={512}
@@ -111,12 +88,13 @@ function TransmissionGlass({ settings }) {
   );
 }
 
-function Glass({ settings, recede = false, progress, pose, source, facesRef, motionInfo }) {
+function Glass({ onScentChange, settings, recede = false, pose, source, facesRef, motionInfo }) {
   const mesh = useRef(),
     angle = useRef(0);
   const { viewport, camera, controls } = useThree();
   const headAngle = useRef(0);
   const bottles = useRef({});
+  const glassMaterials = useRef({});
   const cycle = useRef(createFragranceCycle(settings.model?.includes("Pulse") ? "pulse" : "blush"));
   const reducedMotion = useMemo(()=>window.matchMedia("(prefers-reduced-motion: reduce)"),[]);
   useEffect(()=>{ cycle.current=createFragranceCycle(settings.model?.includes("Pulse") ? "pulse" : "blush"); },[settings.model]);
@@ -146,7 +124,6 @@ function Glass({ settings, recede = false, progress, pose, source, facesRef, mot
       (clock.elapsedTime - m.started) / (settings.moveDuration || 1.4),
     );
     m.progress = m.from + (m.to - m.from) * t;
-    progress.current = m.progress;
     const baseScale = Math.min(1, viewport.width / 5.1) * settings.scale;
     const hoveringScale = settings.headOrbit ? settings.headOrbitScale ?? .3 : 1;
     let x = settings.positionX ?? 0, y = settings.positionY ?? 0, z = settings.positionZ ?? 0;
@@ -217,11 +194,13 @@ function Glass({ settings, recede = false, progress, pose, source, facesRef, mot
         : Math.PI / 2 - 0.06,
     );
     pose.current.quaternion.copy(mesh.current.quaternion);
+    const wasSwapping = cycle.current.swapping;
     const state=advanceFragranceCycle(cycle.current,settings.spinning ? Math.min(delta,.1) : 0,{
       rear:settings.headOrbit?tracking.rear:1, paused:recede || document.hidden,
       enabled:settings.autoFragranceCycle !== false && settings.model !== "Octagon",
       interval:settings.fragranceCycleSeconds ?? 30,
     });
+    if (!wasSwapping && state.swapping) onScentChange?.(state.to);
     pose.current.fragranceMix=fragranceMix(state);
     for(const variant of ["blush","pulse"]) {
       const bottle=bottles.current[variant]; if(!bottle) continue;
@@ -234,12 +213,14 @@ function Glass({ settings, recede = false, progress, pose, source, facesRef, mot
         bottle.visible=variant===state.current;
         bottle.scale.setScalar(1); bottle.position.set(0,0,0); bottle.rotation.set(0,0,0);
       }
+      const material = glassMaterials.current[variant];
+      if (material) material.visible = bottle.visible;
     }
     if(motionInfo) {
       motionInfo.current.rear += ((recede?0:tracking.rear)-motionInfo.current.rear)*(1-Math.exp(-4*delta));
       motionInfo.current.focusDistance=tracking.focusDistance;
     }
-  });
+  }, -1);
   const scale = Math.min(1, viewport.width / 5.1) * settings.scale;
   return (
     <group ref={mesh} scale={scale} userData={{dofObject:true}}>
@@ -247,7 +228,7 @@ function Glass({ settings, recede = false, progress, pose, source, facesRef, mot
         <Suspense fallback={null}>
           {["blush","pulse"].map(variant=><group key={variant} ref={node=>{bottles.current[variant]=node;}}
             visible={variant===cycle.current.current}>
-            <BottleAsset variant={variant} material={<TransmissionGlass settings={settings}/>}/>
+            <BottleAsset variant={variant} material={<TransmissionGlass settings={settings} materialRef={node => { glassMaterials.current[variant] = node; }}/>}/>
           </group>)}
         </Suspense>
       ) : (
@@ -263,52 +244,79 @@ export default function GlassScene({
   source,
   settings,
   canvasRef,
+  captureRef,
   recede = false,
   vision,
   facesRef,
   motionInfo,
+  onScentChange,
 }) {
   const { gl } = useThree();
-  const progress = useRef(0);
+  const product = useRef(null);
+  const pendingCapture = useRef(null);
   const pose = useRef({ angle: 0, position: new Vector3(), quaternion: new Quaternion(), scale: 1 });
   useFrame(() => {
     // EffectComposer leaves autoClear disabled between its own frames.
     // Drei's earlier transmission passes reuse two FBOs and rely on render()
     // to clear them. Without this, old sparkles and depth accumulate in glass.
     gl.autoClear = true;
+    if (pendingCapture.current) product.current.visible = false;
   }, -100);
   useEffect(() => {
+    if (!canvasRef) return;
     canvasRef.current = gl.domElement;
     return () => {
       canvasRef.current = null;
     };
   }, [gl, canvasRef]);
+  useEffect(() => {
+    if (!captureRef) return;
+    captureRef.current = () => new Promise((resolve, reject) => {
+      pendingCapture.current = { resolve, reject };
+    });
+    // Read the completed frame after the normal scene and postprocessing passes.
+    const unsubscribe = addAfterEffect(() => {
+      const request = pendingCapture.current;
+      if (!request || product.current.visible) return;
+      pendingCapture.current = null;
+      try {
+        gl.domElement.toBlob(blob => blob ? request.resolve(blob) :
+          request.reject(new Error("The portrait could not be captured.")), "image/jpeg", 0.94);
+      } catch (error) {
+        request.reject(error);
+      } finally {
+        product.current.visible = true;
+      }
+    });
+    return () => {
+      unsubscribe();
+      captureRef.current = null;
+      pendingCapture.current?.reject(new Error("The camera closed during capture."));
+      pendingCapture.current = null;
+    };
+  }, [gl, captureRef]);
   return (
     <>
       <ambientLight intensity={0.3} />
       <BoothOrbit settings={settings} recede={recede} />
-      <Backdrop
-        source={source}
-        settings={settings}
-        progress={progress}
-        pose={pose}
-        vision={vision}
-      />
-      {settings.visible && (
-        <Glass
-          settings={settings}
-          recede={recede}
-          progress={progress}
-          pose={pose}
-          source={source}
-          facesRef={facesRef}
-          motionInfo={motionInfo}
-        />
-      )}
+      <Backdrop source={source} settings={settings} />
+      <group ref={product}>
+        {settings.visible && (
+          <Glass
+            settings={settings}
+            onScentChange={onScentChange}
+            recede={recede}
+            pose={pose}
+            source={source}
+            facesRef={facesRef}
+            motionInfo={motionInfo}
+          />
+        )}
+        {(settings.sparkles ?? true) && settings.visible && (
+          <SwirlSparkles pose={pose} settings={settings} />
+        )}
+      </group>
       <PortraitRelighting source={source} settings={settings} vision={vision} facesRef={facesRef} pose={pose} />
-      {(settings.sparkles ?? true) && settings.visible && (
-        <SwirlSparkles pose={pose} settings={settings} />
-      )}
       <CameraEnvironment source={source} settings={settings} />
     </>
   );

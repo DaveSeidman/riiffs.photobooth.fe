@@ -1,13 +1,47 @@
 #root:has(.lunar-mirror) { height: 100dvh; overflow: hidden; }
 .lunar-experience.lunar-mirror { position: fixed; inset: 0; min-height: 0; padding: 0; overflow: hidden; background: #000; color: #fff; }
-.mirror-stage { position: absolute; inset: 0; overflow: hidden; }
+.mirror-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 .mirror-stage > video, .mirror-stage > img, .mirror-stage > .lunar-glass-preview, .mirror-stage > .lunar-portrait-reveal { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mirror-stage > img { object-fit: cover; }
+.mirror-live-layer {
+  position: fixed; inset: 0; overflow: hidden;
+  transform: translate3d(0, 0, 0) scale(1); opacity: 1;
+  transition: transform 800ms cubic-bezier(.22, 1, .36, 1), opacity 800ms ease, visibility 0s;
+}
+.mirror-live-layer > video, .mirror-live-layer > .lunar-glass-preview {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.mirror-live-layer.is-away {
+  transform: translate3d(0, 5%, 0) scale(1.04); opacity: 0;
+  visibility: hidden; transition: transform 800ms ease, opacity 800ms ease, visibility 0s 800ms;
+}
+.is-leaving-choice .mirror-live-layer, .is-leaving-result .mirror-live-layer {
+  transform: translate3d(0, 0, 0) scale(1); opacity: 1; visibility: visible;
+  transition: transform 900ms cubic-bezier(.22, 1, .36, 1), opacity 900ms ease, visibility 0s;
+}
+.mirror-photo-carrier {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none; perspective: 1100px;
+}
+.mirror-print-slot {
+  position: absolute; top: var(--photo-top); left: 15%; right: 15%;
+  height: max(80px, calc(100dvh - var(--photo-top) - var(--pedestal-face) - clamp(126px, 6.5dvh, 150px)));
+  display: grid; place-items: center;
+}
+.mirror-print-slot .lunar-captured-photo {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; min-height: 0;
+  object-fit: contain;
+}
+.mirror-print-slot[data-settled="false"] .lunar-captured-photo {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+}
+.mirror-print-slot[data-settled="true"] .lunar-captured-photo {
+  box-shadow: 0 0 0 1px #fff9, 0 2px 5px #74405c1c, 0 12px 30px #74405c22;
+}
 .mirror-stage .lunar-reveal-images { width: 100%; height: 100%; }
 .mirror-stage .lunar-reveal-portrait { object-fit: contain; }
 .mirror-prompt { position: absolute; z-index: 10; top: 12%; left: 8%; right: 8%; text-align: center; font-size: clamp(24px, 4.5vw, 48px); text-shadow: 0 2px 20px #000, 0 1px 4px #000; pointer-events: none; }
 .mirror-prompt button { pointer-events: auto; }
-.lunar-mirror button:not(.lunar-treatment):not(.mirror-shutter) { border: 1px solid #ffffff55; border-radius: 30px; background: #110b1bd9; color: #fff; padding: 12px 22px; font-size: 16px; }
+.lunar-mirror :where(button:not(.lunar-treatment):not(.mirror-shutter)) { border: 1px solid #ffffff55; border-radius: 30px; background: #110b1bd9; color: #fff; padding: 12px 22px; font-size: 16px; }
 .lunar-mirror .mirror-shutter { position: absolute; z-index: 12; bottom: max(9%, calc(env(safe-area-inset-bottom) + 36px)); left: calc(50% - 60px); width: 120px; height: 120px; border-radius: 50%; background: #ffffffbb; border: 4px solid #fff; box-shadow: 0 0 0 4px #0004, inset 0 0 0 4px #282038; }
 .mirror-result-actions { position: absolute; bottom: 4%; left: 0; right: 0; z-index: 12; display: flex; justify-content: center; gap: 16px; }
 .mirror-error { position: absolute; z-index: 20; top: 3%; left: 5%; right: 5%; padding: 16px; border-radius: 12px; color: #fff; background: #681f3ce8; text-align: center; font-size: 16px; }
@@ -16,11 +50,11 @@
 .lunar-experience.lunar-mirror:has(.mirror-choice) {
   --pullback-duration: 1050ms;
   --pullback-ease: cubic-bezier(.2, .75, .18, 1);
-  --photo-top: clamp(44px, 8dvh, 100px);
+  --photo-top: clamp(76px, 8.5dvh, 130px);
   --bottle-height: clamp(124px, min(38vw, 32dvh), 330px);
   --pedestal-face: clamp(120px, 26dvh, 300px);
   --pedestal-top: clamp(10px, 2dvh, 23px);
-  --display-gap: clamp(150px, 28vw, 250px);
+  --display-gap: clamp(190px, 38vw, 380px);
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   color: #292327;
@@ -32,24 +66,6 @@
   inset: auto;
   min-height: 0;
   overflow: visible;
-}
-.lunar-mirror:has(.mirror-choice) .lunar-captured-photo {
-  inset: 0 auto auto 50%;
-  width: 100vw;
-  height: 100dvh;
-  transform: translateX(-50%);
-  object-fit: contain;
-}
-.lunar-mirror:has(.mirror-choice):not(:has(.fragrance-bottle[data-ready="false"])) .lunar-captured-photo {
-  top: var(--photo-top);
-  width: min(72vw, 900px);
-  height: max(0px, calc(100% - var(--photo-top) + var(--bottle-height) + 6px));
-  filter: drop-shadow(0 1px 1px #6c59632c) drop-shadow(0 14px 28px #6c596329);
-  animation: mirror-photo-pullback var(--pullback-duration) var(--pullback-ease) both;
-}
-@keyframes mirror-photo-pullback {
-  from { top: 0; width: 100vw; height: 100dvh; filter: none; }
-  99% { filter: none; }
 }
 .mirror-choice {
   position: relative; grid-row: 2; z-index: 12;
@@ -68,25 +84,31 @@
   box-shadow: none; transform: none; overflow: visible;
   visibility: hidden;
 }
-.mirror-choice .fragrance-button.lunar-treatment--blush { transform-origin: 50vw center; }
-.mirror-choice .fragrance-button.lunar-treatment--pulse { transform-origin: calc(100% - 50vw) center; }
 .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button {
   visibility: visible;
   pointer-events: auto;
-  animation: mirror-reveal-pedestal var(--pullback-duration) var(--pullback-ease) both;
-}
-@keyframes mirror-reveal-pedestal {
-  from { transform: scale(2.6); }
-  to { transform: scale(1); }
+  animation: mirror-choice-fade 300ms ease-out both;
 }
 .is-leaving-choice .mirror-choice { pointer-events: none; }
 .is-leaving-choice .mirror-choice-controls { animation: mirror-retake-controls 180ms ease-in both !important; }
-.lunar-mirror.is-leaving-choice .lunar-captured-photo {
-  animation: mirror-photo-pullback 900ms cubic-bezier(.6, 0, .8, .3) reverse both !important;
+.is-leaving-choice .mirror-photo-carrier { animation: mirror-return-exposure 650ms ease-in both; }
+.is-leaving-choice .mirror-choice { animation: mirror-retake-controls 180ms ease-in both; }
+.is-leaving-choice .mirror-live-layer.is-away {
+  visibility: visible; opacity: 1; transform: none;
 }
-.lunar-experience.lunar-mirror.is-leaving-choice .mirror-choice .fragrance-button {
-  pointer-events: none;
-  animation: mirror-reveal-pedestal 900ms cubic-bezier(.6, 0, .8, .3) reverse both !important;
+@keyframes mirror-return-exposure {
+  0%, 65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phase-capture .mirror-print-slot[data-settled="true"] .lunar-captured-photo {
+    animation: mirror-portrait-tilt 8s ease-in-out var(--pullback-duration) infinite;
+  }
+  @keyframes mirror-portrait-tilt {
+    0%, 100% { rotate: y 0deg; }
+    25% { rotate: 1 3 0 2.8deg; }
+    75% { rotate: 1 3 0 -2.8deg; }
+  }
 }
 @keyframes mirror-retake-controls { to { opacity: 0; } }
 .fragrance-bottle {
@@ -94,46 +116,22 @@
   display: block; width: 100%; height: var(--bottle-height);
   pointer-events: none;
 }
-.fragrance-bottle canvas { pointer-events: none; }
-.fragrance-pedestal {
-  position: relative;
-  display: block;
-  height: var(--pedestal-face);
-  margin-top: calc(-1 * var(--pedestal-top));
-  padding: calc(var(--pedestal-top) + clamp(15px, 3dvh, 38px)) 12% 0;
-  background:
-    radial-gradient(ellipse at 52% 0%, #fff 0%, #fff0 58%),
-    linear-gradient(101deg, #d9d9db 0%, #f4f4f4 9%, #fff 38%, #f9f9f9 90%, #dadadc 100%);
-  clip-path: polygon(9% 0, 91% 0, 100% var(--pedestal-top), 100% 100%, 0 100%, 0 var(--pedestal-top));
-  pointer-events: none;
+.fragrance-bottle > img {
+  position: absolute; inset: auto 0 0; margin: auto; width: 84%; height: 88%; object-fit: contain; object-position: center bottom;
 }
-.fragrance-pedestal::before {
-  content: ""; position: absolute; inset: 0 0 auto;
-  height: var(--pedestal-top);
-  background:
-    radial-gradient(ellipse at 50% 30%, #a19b9b85, transparent 41%),
-    linear-gradient(#e3e3e5, #fff 61%, #f7f7f8 95%);
-  box-shadow: 0 1px 2px #8884, 0 3px 10px #ffeed8;
+.fragrance-button:has(.fragrance-bottle img) .fragrance-pedestal {
+  background: linear-gradient(100deg, #e4dce0, #fff9fb 20%, #f0e9ed);
+  border-top: 2px solid white;
 }
-.fragrance-pedestal::after {
-  content: ""; position: absolute;
-  top: calc(var(--pedestal-top) - 3px); left: 12%; right: 12%; height: 2px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 8px 2px #fff6e4b5;
-}
-.fragrance-emboss {
-  display: block;
-  filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #8d8d8d);
-}
-.fragrance-emboss > span {
-  display: block; height: clamp(11px, 2.8dvh, 29px);
-  background: linear-gradient(#d5d5d5, #f7f7f7);
-  mask: center / contain no-repeat;
-}
+.mirror-stage > .lunar-glass-preview { position: fixed; width: 100vw; height: 100dvh; }
+.mirror-stage > .lunar-glass-preview.displays { z-index: 3; pointer-events: none; }
+.phase-generating .lunar-glass-preview.displays { animation: mirror-photo-to-film 850ms ease-in both; }
+.is-leaving-choice .lunar-glass-preview.displays { animation: mirror-return-exposure 650ms ease-in both; }
+.fragrance-pedestal { display: block; text-align: center; height: var(--pedestal-face); padding-top: clamp(48px, 8vw, 86px); pointer-events: none; }
+
 .fragrance-tap {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 42px; margin-top: clamp(12px, 2.2dvh, 24px); padding: 0 14px;
+  min-height: 42px; margin-top: 8px; padding: 0 14px;
   border: 1px solid #bda8b3; border-radius: 999px;
   background: #fff; color: #594550;
   font: 600 clamp(11px, 1.8vw, 15px)/1 "DM Sans", sans-serif;
@@ -143,9 +141,10 @@
 .mirror-choice .fragrance-button:hover:not(:disabled) .fragrance-pedestal { filter: brightness(1.07); }
 .mirror-choice .fragrance-button:focus-visible { outline: 2px solid #796275; outline-offset: 3px; }
 .mirror-choice-controls {
-  position: absolute; bottom: max(48px, calc(env(safe-area-inset-bottom) + 32px)); left: 50%;
-  width: calc(var(--display-gap) - 10px);
+  position: absolute; z-index: 21; bottom: max(26px, calc(var(--pedestal-face) - 72px)); left: 50%;
+  width: min(calc(var(--display-gap) + 8px), 520px);
   transform: translateX(-50%);
+  text-align: center;
   pointer-events: auto;
   visibility: hidden;
 }
@@ -154,24 +153,30 @@
   animation: mirror-choice-fade 350ms ease-out calc(var(--pullback-duration) * .48) both;
 }
 @keyframes mirror-choice-fade { from { opacity: 0; } }
-.mirror-choice-title { font: 400 clamp(14px, 2.7vw, 28px)/1.08 Georgia, serif; margin: 0; }
-.mirror-choice-controls p { font-size: clamp(11px, 1.8vw, 16px); margin: 7px 0 10px; color: #5e5359; }
+.mirror-choice-title { font: 400 clamp(22px, 3.2vw, 36px)/1.08 Georgia, serif; text-shadow: 0 1px 16px #fff, 0 1px 4px #fff; margin: 0; }
+.mirror-choice-controls p { font-size: clamp(14px, 1.8vw, 18px); margin: 8px 0 10px; color: #5e5359; }
+.mirror-choice-controls .mirror-text-button { margin-top: clamp(18px, 3vh, 36px); }
 .lunar-mirror .mirror-choice-controls button.mirror-text-button,
-.lunar-mirror:has(.mirror-choice) button.mirror-fullscreen-button {
-  border-color: #dcd2d9; background: #ffffffdb; color: #342a32;
+.lunar-mirror button.mirror-fullscreen-button {
+  min-height: 0; padding: 5px 8px; border: 0; border-radius: 0;
+  background: transparent; color: #ffffffa8; font-size: 12px;
+  text-decoration: underline; text-underline-offset: 3px;
+  box-shadow: none;
 }
+.lunar-mirror:has(.mirror-choice) button.mirror-fullscreen-button { color: #342a3280; }
 .lunar-mirror .mirror-choice-controls button.mirror-text-button {
-  min-width: 124px; min-height: 60px; padding: 15px 22px;
-  font-size: 18px; font-weight: 600;
-  border-color: #ac929f; box-shadow: 0 5px 18px #65515c33;
+  min-width: 140px; min-height: 60px; padding: 15px 22px;
+  color: #382a34; background: #fff; border: 1px solid #967b8a;
+  border-radius: 999px; text-decoration: none; font-size: 18px; font-weight: 600;
+  box-shadow: 0 5px 18px #65515c33;
 }
 .lunar-mirror:has(.mirror-choice) button.mirror-fullscreen-button {
   top: max(12px, env(safe-area-inset-top)); right: auto; left: 50%;
   transform: translateX(-50%);
-  padding: 8px 12px; font-size: 13px;
+  padding: 5px 8px; font-size: 12px;
 }
 @media (max-height: 650px) and (orientation: landscape) {
-  .lunar-experience.lunar-mirror:has(.mirror-choice) { --bottle-height: clamp(100px, 42dvh, 210px); --pedestal-face: clamp(78px, 22dvh, 130px); }
+  .lunar-experience.lunar-mirror:has(.mirror-choice) { --photo-top: 50px; --display-gap: clamp(160px, 25vw, 260px); --bottle-height: clamp(100px, 42dvh, 210px); --pedestal-face: clamp(78px, 22dvh, 130px); }
   .mirror-choice { max-width: 680px; }
 }
 
@@ -197,8 +202,9 @@
 @property --countdown-sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes mirror-countdown-sweep { to { --countdown-sweep: 360deg; } }
 .mirror-countdown-number {
-  font: 400 clamp(94px, 22vmin, 220px)/1 Georgia, serif;
-  translate: 0 -.075em;
+  font: 500 clamp(94px, 22vmin, 220px)/1 "DM Sans", Arial, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-box: trim-both cap alphabetic;
   text-shadow: 0 0 30px #bf88ff, 0 2px 18px #1d0928;
   animation: mirror-countdown-hit 450ms cubic-bezier(.22, 1, .36, 1) both;
 }
@@ -219,45 +225,67 @@
 }
 @keyframes mirror-shutter-glint { from { opacity: .68; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .lunar-mirror:has(.mirror-choice):not(:has(.fragrance-bottle[data-ready="false"])) .lunar-captured-photo,
   .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button,
   .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls,
   .mirror-countdown-dial::before, .mirror-countdown-number { animation: none; }
   .lunar-experience .mirror-choice button.fragrance-button { transform: none; }
   .mirror-shutter-flash { display: none; }
 }
-/* Give the postcard and QR footer their own space; never cover printed captions. */
+/* Both screens reserve the same footer so the progress track stays put at reveal. */
+.lunar-mirror {
+  --progress-inset: 8%;
+  --footer-gap: clamp(16px, 1.6dvh, 28px);
+  --footer-bottom: max(32px, calc(env(safe-area-inset-bottom) + 20px));
+  --qr-size: clamp(146px, min(21vw, 14dvh), 200px);
+  --footer-height: calc(var(--qr-size) + 154px + 2 * var(--footer-gap) + var(--footer-bottom));
+}
+.generation-progress, .mirror-reset-track {
+  position: absolute; top: 0; inset-inline: var(--progress-inset);
+  height: 5px; border-radius: 99px; overflow: hidden;
+}
 .lunar-mirror.phase-result { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .phase-result .mirror-stage { position: relative; inset: auto; width: 100%; height: 100%; min-height: 0; }
 .phase-result .mirror-stage > .lunar-portrait-reveal {
   top: clamp(110px, 15vh, 180px);
-  height: calc(100% - clamp(110px, 15vh, 180px));
+  height: calc(100% - clamp(110px, 15vh, 180px) - var(--footer-gap));
+}
+.phase-result .lunar-reveal-images {
+  container-type: size; display: grid; place-items: center; perspective: 1200px;
+}
+.mirror-print-frame {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--print-ratio)));
+  aspect-ratio: var(--print-ratio);
+}
+.mirror-print-masthead {
+  position: absolute; z-index: 2; width: 48%; height: 10%; pointer-events: none;
 }
 .mirror-editorial-title {
-  position: absolute; z-index: 8; top: 0; left: 24%; right: 24%;
-  height: clamp(110px, 15vh, 180px);
-  display: flex; flex-direction: column; justify-content: center; align-items: center;
-  gap: clamp(8px, 1.3vh, 16px); pointer-events: none;
+  height: 100%; display: flex; flex-direction: column; align-items: center;
+  gap: 6%;
 }
 .mirror-editorial-title img { display: block; object-fit: contain; }
-.mirror-editorial-riiffs { width: clamp(60px, 9vw, 112px); filter: invert(1); }
-.mirror-editorial-lunar { width: min(100%, 450px); filter: brightness(0) invert(1); }
+.mirror-editorial-riiffs { width: 22%; max-height: 25%; filter: invert(1); }
+.mirror-editorial-lunar { width: 100%; max-height: 65%; filter: brightness(0) invert(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-developed .mirror-print-frame { animation: mirror-portrait-tilt 10s ease-in-out infinite; }
+}
 .phase-result[data-treatment="blush"] .mirror-editorial-riiffs,
 .phase-result[data-treatment="blush"] .mirror-editorial-lunar { filter: brightness(0); }
 .phase-result .mirror-result-actions {
   --qr-paper: #f4f2ff; --qr-ink: #29205e; --qr-border: #a795e8; --qr-glow: #9a76ff33;
   position: relative; inset: auto; z-index: 12; align-items: center; flex-direction: column;
-  gap: 14px; padding: 16px 24px max(48px, calc(env(safe-area-inset-bottom) + 32px)); background: #090d29;
+  height: var(--footer-height); gap: var(--footer-gap); padding: calc(var(--footer-gap) + 5px) 24px var(--footer-bottom); background: #090d29;
 }
 .phase-result .mirror-result-actions > button { min-width: 160px; min-height: 60px; font-size: 19px; font-weight: 600; }
-.is-leaving-result .mirror-stage,
-.is-leaving-result .mirror-result-actions { pointer-events: none; animation: mirror-result-exit 600ms ease-in both; }
-@keyframes mirror-result-exit { to { opacity: 0; transform: scale(0.96); } }
+.is-leaving-result .lunar-portrait-reveal,
+.is-leaving-result .mirror-result-actions { pointer-events: none; animation: mirror-result-exit 425ms ease-in both; }
+@keyframes mirror-result-exit { 0%, 50% { opacity: 1; } to { opacity: 0; transform: scale(0.98); } }
 .phase-result .mirror-result-actions--pulse { background: #000; }
 .phase-result .mirror-result-actions--blush { --qr-paper: #fff5fb; --qr-ink: #70244e; --qr-border: #efa6cf; --qr-glow: #ff63bc33; }
-.mirror-reset-track { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--qr-glow); }
+.mirror-reset-track { background: var(--qr-glow); }
 .mirror-reset-line {
-  height: 100%; background: var(--qr-border); transform-origin: left center;
+  height: 100%; background: var(--qr-border); transform-origin: center;
   animation: mirror-reset-countdown var(--reset-duration) linear both;
 }
 @keyframes mirror-reset-countdown {
@@ -268,21 +296,24 @@
   .mirror-reset-line { animation: none; transform: scaleX(var(--reset-remaining)); }
 }
 .mirror-photo-qr { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 12px 16px; border: 1px solid var(--qr-border); border-radius: 18px; background: var(--qr-paper); color: var(--qr-ink); box-shadow: 0 0 24px var(--qr-glow); font-size: 16px; }
-.mirror-photo-qr svg { display: block; flex: none; position: static; border-radius: 8px; width: clamp(150px, 22vw, 200px); height: clamp(150px, 22vw, 200px); }
+.mirror-photo-qr svg { display: block; flex: none; position: static; border-radius: 8px; width: var(--qr-size); height: var(--qr-size); }
 .mirror-photo-qr > span { display: block; position: static; line-height: 1.4; }
-@media (max-height: 650px) {
-  .phase-result .mirror-result-actions { flex-direction: row; padding: 12px 24px max(32px, calc(env(safe-area-inset-bottom) + 20px)); }
+.mirror-result-actions--pulse .mirror-photo-qr { background: #171329; color: #f4f2ff; }
+@media (max-height: 760px) {
+  .lunar-mirror { --footer-height: calc(150px + var(--footer-gap) + var(--footer-bottom)); }
+  .phase-result .mirror-result-actions { flex-direction: row; gap: clamp(8px, 2vw, 24px); padding-inline: 8px; }
+  .phase-result .mirror-result-actions > button { min-width: 100px; }
   .mirror-photo-qr { flex-direction: row; padding: 8px 16px 8px 8px; }
-  .mirror-photo-qr svg { width: 120px; height: 120px; }
+  .mirror-photo-qr svg { width: clamp(90px, 16vw, 120px); height: auto; }
 }
 .fragrance-bottle canvas { filter: drop-shadow(0 2px 5px #110e2090); }
 
 
 /* Quiet corner signatures stay clear of the portrait and the central actions. */
-.mirror-branding { position: absolute; inset: 0; z-index: 9; pointer-events: none; color: #fff; opacity: .82; }
+.mirror-branding { position: absolute; inset: 0; z-index: 20; pointer-events: none; color: #fff; opacity: .82; }
 .mirror-brand-riiffs, .mirror-brand-lunar { position: absolute; top: max(30px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 7px; text-shadow: 0 1px 6px #000b; }
 .mirror-brand-riiffs { left: max(28px, env(safe-area-inset-left)); align-items: center; width: clamp(84px, 13vw, 148px); }
-.mirror-brand-riiffs img { display: block; width: 100%; height: auto; filter: invert(1); mix-blend-mode: screen; }
+.mirror-brand-riiffs img { display: block; width: 100%; height: auto; filter: brightness(0) invert(1) drop-shadow(0 1px 2px #0009); mix-blend-mode: normal; }
 .mirror-brand-riiffs > span { font-size: clamp(8px, 1vw, 11px); letter-spacing: .36em; padding-left: .36em; }
 .mirror-brand-lunar { right: max(28px, env(safe-area-inset-right)); align-items: flex-end; }
 .mirror-lunar-wordmark { display: flex; align-items: center; gap: 10px; font-size: clamp(18px, 2.8vw, 30px); font-weight: 400; letter-spacing: .2em; }
@@ -295,25 +326,48 @@
   .mirror-prompt:not(.mirror-processing) { top: max(95px, 14%); }
 }
 
-.phase-generating .mirror-stage { visibility: hidden; }
-.generation-screen { --generation-accent: #83dfff; position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: center; padding: max(120px, calc(env(safe-area-inset-top) + 100px)) 0 max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; background: #060916; }
+.phase-generating .mirror-choice {
+  pointer-events: none;
+  animation: mirror-photo-to-film 850ms cubic-bezier(.4, 0, .7, 1) both !important;
+}
+.phase-generating .mirror-photo-carrier {
+  pointer-events: none;
+  animation: mirror-photo-to-film 850ms cubic-bezier(.4, 0, .7, 1) both !important;
+}
+@keyframes mirror-photo-to-film {
+  to { opacity: 0; transform: translateY(-3%) scale(.97); }
+}
+.generation-screen { --generation-accent: #83dfff; position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: minmax(0,1fr) var(--footer-height); padding-top: max(88px, calc(env(safe-area-inset-top) + 72px)); box-sizing: border-box; background: #060916; }
+.phase-generating .generation-screen { z-index: 14; animation: mirror-film-enter 850ms ease-in-out both; }
+@keyframes mirror-film-enter { from { opacity: 0; } to { opacity: 1; } }
 .generation-screen--blush { --generation-accent: #ffc3df; background: #180b18; }
-.generation-film { flex: 0 1 auto; aspect-ratio: 1080 / 1120; width: min(100%, calc((100dvh - 390px) * .964)); min-height: 0; align-self: center; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #23315f, #060916 75%); }
-.generation-screen--blush .generation-film { background: radial-gradient(ellipse at 50% 45%, #74344f, #180b18 75%); }
-.generation-film video { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
-.generation-footer { flex: none; padding: clamp(12px, 1.5vh, 24px) 8% 0; text-align: center; }
-.generation-message { color: #fff; font-size: clamp(20px, 2.8vw, 32px); line-height: 1.45; margin: 0 auto 28px; max-width: 760px; min-height: 2.9em; text-wrap: balance; }
-.generation-progress { height: 5px; overflow: hidden; border-radius: 99px; background: #ffffff24; }
+.generation-film { justify-self: center; align-self: center; width: 100%; height: 100%; padding: var(--footer-gap) 4vw; min-height: 0; }
+.generation-screen--blush .generation-film {
+  background: transparent;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.generation-screen--blush .generation-film :is(video, img) {
+  width: min(100cqw, calc(100cqh * 1080 / 1120));
+  height: auto;
+  aspect-ratio: 1080 / 1120;
+  mask-image: linear-gradient(to bottom, transparent, #000 9%);
+}
+.generation-film :is(video, img) { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.generation-footer { position: relative; padding: calc(5px + 2 * var(--footer-gap)) var(--progress-inset) var(--footer-bottom); text-align: center; }
+.generation-message { color: #fff; font-size: clamp(20px, 2.8vw, 32px); line-height: 1.45; margin: 0 auto var(--footer-gap); max-width: 760px;  text-wrap: balance; }
+.generation-progress { background: #ffffff24; }
 .generation-progress span { display: block; width: 100%; height: 100%; background: var(--generation-accent); opacity: .65; }
 .generation-caption { color: #ffffffa8; font-size: clamp(12px, 1.5vw, 16px); margin: 14px 0 0; }
-@media (max-height: 650px) { .generation-screen { padding: 85px 0 16px; } .generation-film { width: min(100%, calc((100dvh - 210px) * .964)); } .generation-footer { padding: 14px 8% 16px; } .generation-message { font-size: 16px; min-height: 0; margin-bottom: 12px; } }
+@media (max-height: 650px) { .generation-message { font-size: 16px; } }
 
 .phase-result[data-treatment="blush"],
 .phase-result[data-treatment="blush"] :is(.mirror-stage, .lunar-portrait-reveal, .lunar-reveal-portrait, .mirror-result-actions) { background: #fff; }
-.lunar-mirror:is(:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding { color: #201820; opacity: 1; }
-.lunar-mirror:is(:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding > div { text-shadow: none; }
-.lunar-mirror:is(:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; mix-blend-mode: normal; }
-.lunar-mirror:is(:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-lunar-wordmark i { background: linear-gradient(115deg, currentColor 48%, transparent 49%); }
+.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding { color: #201820; opacity: 1; }
+.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding > div { text-shadow: none; }
+.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; mix-blend-mode: normal; }
+.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-lunar-wordmark i { background: linear-gradient(115deg, currentColor 48%, transparent 49%); }
 
 @media (prefers-reduced-motion: no-preference) {
   .generation-progress span {
@@ -326,5 +380,22 @@
     to { transform: translateX(182%); }
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .phase-generating .mirror-choice, .phase-generating .mirror-photo-carrier,
+  .phase-generating .generation-screen { animation: none !important; }
+}
 
-.mirror-fullscreen-button { position: absolute; z-index: 15; top: max(24px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); }
+.lunar-mirror .mirror-fullscreen-button {
+  position: absolute; z-index: 22; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+}
+.phase-result[data-treatment="blush"] .mirror-fullscreen-button { color: #554250; }
+.mirror-error a { color: inherit; }
+
+.mirror-tools {
+  position: fixed; z-index: 40; top: max(86px, calc(env(safe-area-inset-top) + 70px));
+  right: max(14px, env(safe-area-inset-right)); width: min(260px, calc(100vw - 28px));
+  max-height: calc(100dvh - 118px); overflow: auto;
+}
+.mirror-error[data-preview-error="true"] {
+  top: auto; bottom: max(20px, env(safe-area-inset-bottom)); margin: 0;
+}

@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function PortraitReveal({ original, generated }) {
+import { photoFaceBoxes } from "./countPhotoFaces.js";
+
+function mastheadPosition(faces, treatment) {
+  const outer = treatment === "blush" ? .48 : .04;
+  const positions = [[.26,.025], [outer,.025], [.52-outer,.025], [outer,.76], [.26,.84]];
+  if (!faces?.length) return [outer,.76];
+  return positions.find(([x,y]) => faces.every(face =>
+    face.x + face.width < x-.02 || face.x > x+.5 ||
+    face.y + face.height < y-.02 || face.y > y+.12)) ?? null;
+}
+
+export default function PortraitReveal({ original, generated, treatment, composed, children }) {
   const source = useRef(), portrait = useRef(), played = useRef(false);
+  const [ratio,setRatio] = useState(2/3);
+  const [placement,setPlacement] = useState(null);
+  const flashSound = useRef(null);
   const [running,setRunning] = useState(false), [complete,setComplete] = useState(false);
   useEffect(() => {
     if (played.current) return;
@@ -10,18 +24,32 @@ export default function PortraitReveal({ original, generated }) {
     Promise.allSettled([source.current?.decode(),portrait.current?.decode()]).then(() => {
       if (cancelled) return;
       played.current = true;
+      const image = portrait.current;
+      if (image.naturalWidth) {
+        setRatio(image.naturalWidth/image.naturalHeight);
+        if (!composed) photoFaceBoxes(image).then(faces => {
+          if (!cancelled) setPlacement(mastheadPosition(faces,treatment));
+        });
+      }
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setComplete(true);
       else setRunning(true);
     });
-    return () => { cancelled = true; };
-  }, [original,generated]);
+    const sound = flashSound.current;
+    return () => { cancelled = true; sound?.pause(); };
+  }, [original,generated,treatment,composed]);
   return <div className={`lunar-portrait-reveal ${complete ? "is-developed" : running ? "is-developing" : "is-loading"}`}
     aria-busy={!complete}>
-    <div className="lunar-reveal-images">
+    <audio ref={flashSound} preload="auto" src={`${import.meta.env.BASE_URL}riiffs/reveal-flash-pops.mp3`} />
+    <div className="lunar-reveal-images" onAnimationStart={event => {
+      if (event.animationName === "lunar-reveal-impact") flashSound.current?.play().catch(() => {});
+    }}>
+      <div className="mirror-print-frame" style={{"--print-ratio":ratio}}>
       <img ref={source} className="lunar-reveal-source" src={original} alt="" aria-hidden="true" />
-      <img ref={portrait} className="lunar-unit lunar-reveal-portrait" src={generated}
+      <img crossOrigin="anonymous" ref={portrait} className="lunar-unit lunar-reveal-portrait" src={generated}
         alt="Your cinematic Lunar fragrance campaign portrait"
         onAnimationEnd={event=>{if(event.animationName === "lunar-portrait-develop")setComplete(true);}} />
+      {complete && placement && <div className="mirror-print-masthead" style={{left:`${placement[0]*100}%`,top:`${placement[1]*100}%`}}>{children}</div>}
+      </div>
     </div>
     <div className="lunar-reveal-flash" aria-hidden="true" />
     <div className="lunar-reveal-grain" aria-hidden="true" />

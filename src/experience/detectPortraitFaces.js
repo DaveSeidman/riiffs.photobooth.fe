@@ -1,6 +1,6 @@
 // Overlapping views recover smaller faces in groups without counting a face
 // twice. All returned boxes use the original, unmirrored image coordinates.
-export function detectPortraitFaces(source, detect, scratch = document.createElement("canvas")) {
+export function detectPortraitFaces(source, detect, scratch = document.createElement("canvas"), maxFaces = 4) {
   const width = source.videoWidth || source.width;
   const height = source.videoHeight || source.height;
   const boxes = [];
@@ -21,7 +21,7 @@ export function detectPortraitFaces(source, detect, scratch = document.createEle
     }
   };
   add(detect(source).detections,0);
-  if (boxes.length < 4) {
+  if (boxes.length < maxFaces) {
     const cropWidth = Math.round(width*.62);
     scratch.width = cropWidth;
     scratch.height = height;
@@ -31,5 +31,5 @@ export function detectPortraitFaces(source, detect, scratch = document.createEle
       add(detect(scratch).detections,left);
     }
   }
-  return boxes.sort((a,b)=>b.confidence-a.confidence).slice(0,4);
+  return boxes.sort((a,b)=>b.confidence-a.confidence).slice(0,maxFaces);
 }

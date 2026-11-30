@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSmileGate} from '../src/experience/handsFree.js';
-import {blurMask, blendMask} from '../src/experience/maskSmoothing.js';
+import {blendMask} from '../src/experience/maskSmoothing.js';
+import {blurMask} from '../public/vision/blur-mask.js';
 
 test('waits for a stable group and sustained smiles from every guest',()=>{
   const gate=createSmileGate({settleMs:1000,smileMs:600});

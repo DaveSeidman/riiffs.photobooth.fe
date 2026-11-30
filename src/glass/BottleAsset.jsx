@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshBasicMaterial } from "three";
 
-export default function BottleAsset({ variant, material }) {
+export default function BottleAsset({ variant, material, glassRef }) {
   const { scene: original } = useGLTF(
     `${import.meta.env.BASE_URL}models/lunar-${variant}.glb`,
   );
@@ -48,7 +48,7 @@ export default function BottleAsset({ variant, material }) {
   return (
     <>
       <primitive object={scene} scale={0.85} position={[0, -2.04 * 0.85, 0]} />
-      <mesh geometry={glass}>{material}</mesh>
+      <mesh ref={glassRef} geometry={glass}>{material}</mesh>
     </>
   );
 }

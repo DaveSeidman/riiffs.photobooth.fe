@@ -1,9 +1,10 @@
 /* MediaPipe runs off the UI thread; only the person mask leaves this worker. */
 importScripts('./vision_bundle.js');
-let segmenter;
+let segmenter, blurMask;
 self.onmessage = async ({data}) => {
   if (data.type === 'init') {
     try {
+      ({blurMask} = await import('./blur-mask.js'));
       const files = await Vision.FilesetResolver.forVisionTasks(new URL('./wasm', self.location.href).href);
       segmenter = await Vision.ImageSegmenter.createFromOptions(files, {
         baseOptions: {modelAssetPath: new URL('./selfie-segmenter.tflite', self.location.href).href, delegate: 'CPU'},
@@ -24,7 +25,8 @@ self.onmessage = async ({data}) => {
     const floats = mask.getAsFloat32Array();
     const bytes = new Uint8Array(floats.length);
     for (let i=0; i<bytes.length; i++) bytes[i] = Math.round(Math.max(0, Math.min(1, floats[i])) * 255);
-    self.postMessage({type:'mask', data:bytes.buffer, width:mask.width, height:mask.height}, [bytes.buffer]);
+    const filtered = blurMask(bytes, mask.width, mask.height, data.blurRadius);
+    self.postMessage({type:'mask', data:filtered.buffer, width:mask.width, height:mask.height}, [filtered.buffer]);
   } catch (error) { self.postMessage({type:'error', message:error.message}); }
   finally { result?.close(); data.bitmap.close(); }
 };

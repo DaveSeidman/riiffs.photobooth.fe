@@ -9,16 +9,26 @@ export default function GenerationScreen({treatment,elapsed,stage}) {
     const video = videoRef.current;
     if (!video) return;
     video.src = `${import.meta.env.BASE_URL}riiffs/${mode}.mp4`;
+    let active = true;
+    video.muted = false;
+    video.play().catch(error => {
+      if (!active) return;
+      if (error.name !== 'NotAllowedError') { setVideoFailed(true); return; }
+      video.muted = true;
+      video.play().catch(() => { if (active) setVideoFailed(true); });
+    });
     return () => {
+      active = false;
       video.pause();
       video.removeAttribute('src');
       video.load();
     };
   }, [mode,videoFailed]);
+  const poster = `${import.meta.env.BASE_URL}riiffs/${mode}-poster.webp`;
   return <section className={`generation-screen generation-screen--${mode}`} aria-label={`Creating your Lunar ${mode} portrait`}>
     <div className="generation-film">
-      {!videoFailed && <video ref={videoRef}
-        autoPlay loop muted playsInline preload="none" aria-hidden="true"
+      {videoFailed ? <img src={poster} alt="" /> : <video ref={videoRef} poster={poster}
+        loop playsInline preload="none" aria-hidden="true"
         onError={()=>setVideoFailed(true)} />}
     </div>
     <div className="generation-footer">
