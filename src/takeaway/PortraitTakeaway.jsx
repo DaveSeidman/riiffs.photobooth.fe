@@ -65,7 +65,7 @@ export default function PortraitTakeaway({photoId}) {
   return <main className="portrait-takeaway" onPointerDownCapture={event=>{
     if(event.isPrimary&&event.button===0)tap.current={x:event.clientX,y:event.clientY,time:performance.now()};
   }} onPointerUpCapture={phoneTap} onPointerCancelCapture={()=>{tap.current=null;}}>
-    <img className="portrait-takeaway-signature" src={`${import.meta.env.BASE_URL}riiffs/riiffs-logo.png`} alt="RiiFFS"/>
+    <h1 className="portrait-takeaway-heading"><span>Another World,</span>{' '}<em>Another You</em></h1>
     {!photoId?<p role="alert">Scan the QR code on the booth to open your portrait.</p>:
       error?<div className="portrait-takeaway-status"><p role="alert">{error}</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:
       !portrait?<p role="status">{waiting?'Finishing your portrait…':'Loading your portrait…'}</p>:<>

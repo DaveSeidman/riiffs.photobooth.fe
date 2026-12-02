@@ -1,5 +1,7 @@
 .portrait-takeaway {color-scheme:light;color:#29212a;background:#f7f1f4;font:16px/1.4 system-ui,sans-serif;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));}
-.portrait-takeaway-signature {width:100px;height:auto;}
+.portrait-takeaway-heading {margin:0;text-align:center;color:#332732;font:400 clamp(28px,7.2vw,44px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.025em;}
+.portrait-takeaway-heading span,.portrait-takeaway-heading em {display:block;}
+.portrait-takeaway-heading em {font-weight:400;font-style:italic;}
 .portrait-takeaway-photo {display:block;max-width:min(100%,780px);max-height:min(75svh,960px);width:auto;height:auto;object-fit:contain;box-shadow:0 8px 32px #52374b24;}
 .portrait-takeaway-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;}
 .portrait-takeaway a,.portrait-takeaway button {display:inline-grid;place-items:center;min-height:50px;border-radius:30px;border:1px solid #332732;padding:10px 22px;font:600 16px/1.2 system-ui,sans-serif;cursor:pointer;text-decoration:none;}
