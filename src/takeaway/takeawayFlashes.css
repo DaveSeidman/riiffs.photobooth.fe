@@ -1,0 +1,8 @@
+.takeaway-flashes {position:fixed;inset:0;z-index:3000;pointer-events:none;overflow:hidden;}
+.takeaway-flash {position:absolute;display:block;width:clamp(110px,24vmin,300px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:0;animation:phone-flash-pop .65s ease-out both;}
+.takeaway-flash::before,.takeaway-flash::after {content:"";position:absolute;inset:0;}
+.takeaway-flash::before {border-radius:50%;background:radial-gradient(circle,#fff 0 2%,#fff9edeb 4%,#ffe0ee80 11%,#e9ddff24 35%,transparent 68%);filter:drop-shadow(0 0 9px #a987ad66);}
+.takeaway-flash::after {background:linear-gradient(90deg,transparent 0 12%,#fff0 12%,#fffc 49.5% 50.5%,transparent 88%),linear-gradient(0deg,transparent 10%,#fff0 10%,#fffc 49.5% 50.5%,transparent 90%);clip-path:polygon(50% 0,54% 45%,100% 50%,54% 55%,50% 100%,46% 55%,0 50%,46% 45%);transform:rotate(18deg);}
+.takeaway-flash--download,.takeaway-flash--share {width:clamp(140px,30vmin,380px);}
+@keyframes phone-flash-pop {0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg);}9%{opacity:1;}24%{opacity:.75;}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35) rotate(8deg);}}
+@media(prefers-reduced-motion:reduce){.takeaway-flash{animation:phone-flash-soft .65s ease-out both;}.takeaway-flash::after{display:none;}@keyframes phone-flash-soft{0%,100%{opacity:0;}30%{opacity:.35;}}}

@@ -13,6 +13,7 @@ import PortraitGlass from "./PortraitGlass.jsx";
 import { countPhotoFaces } from "./countPhotoFaces.js";
 import { renderCampaign } from "./renderCampaign.jsx";
 import PortraitReveal from "./PortraitReveal.jsx";
+import TakeawayFlashes from "../takeaway/TakeawayFlashes.jsx";
 import { useSmileVision } from "./useSmileVision.js";
 import { withDeadline } from "./withDeadline.js";
 import { previewShortcut } from "./previewShortcut.js";
@@ -464,6 +465,7 @@ export default function LunarExperience() {
       </div>}
       {(error || previewPairError || (!previewing && camera.error)) && <p className="mirror-error" data-preview-error={Boolean(previewPairError)} role="alert">{error || previewPairError || camera.error}{previewPairError && <> · <a href="#/review">Portrait Review</a></>}</p>}
     </main>
+    {phase === "result" && result?.photoId && !leavingResult && <TakeawayFlashes key={result.photoId} photoId={result.photoId}/>}
     </>
   );
 }

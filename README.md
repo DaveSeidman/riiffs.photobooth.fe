@@ -18,7 +18,9 @@ Set backend `ALLOWED_ORIGINS` to the Pages site's origin (initially `https://dav
 
 The production domain is `https://photobooth.lightboxlive.io`, with the booth at `/riiffs/`. The root also opens the same booth. The build creates both HTML entries with shared assets; `/riiffs/` is a physical Pages directory, not a React basename or a redirect. Keep the manifest and model paths under the asset base reported by Pages. Changing the custom domain requires a new build because Vite bakes these paths into the HTML and JavaScript.
 
-Include both `https://photobooth.lightboxlive.io` and `https://daveseidman.github.io` in backend `ALLOWED_ORIGINS`. Saved-photo QR codes use the backend's `/takeaway/:id` page with download/share controls. Existing frontend `#/takeaway/:id` links forward there as well. Keep `PUBLIC_PHOTO_ORIGIN` on the image backend so takeaways and their images remain reachable from phones.
+Include both `https://photobooth.lightboxlive.io` and `https://daveseidman.github.io` in backend `ALLOWED_ORIGINS`. Set backend `PUBLIC_TAKEAWAY_URL` to `https://photobooth.lightboxlive.io/riiffs/`: QR codes then open `#/takeaway/:id` on this domain, with download/share controls and no camera or booth effects. Historical backend `/takeaway/:id` links forward to the same viewer. Keep `PUBLIC_PHOTO_ORIGIN` on the image backend. The viewer reads public finished-photo metadata from `/api/takeaways/:id` and prepares a local image blob for reliable downloads and native file sharing; photos stay on the persistent backend disk.
+
+While that portrait is on the booth's QR screen, phone taps create brief flash pops at matching screen coordinates. Download/share taps also trigger pops. A lightweight WebSocket joins only that photo's room; scrolling does not trigger flashes, and the booth disconnects when it resets. The phone's flash hint disappears when no booth is connected. Reduced-motion preferences use a soft glow.
 
 ## Render deployment
 
