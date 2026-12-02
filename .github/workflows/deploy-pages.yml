@@ -29,7 +29,7 @@ jobs:
       - name: Build frontend
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          VITE_PUBLIC_APP_URL: ${{ steps.pages.outputs.base_url }}
+          VITE_PUBLIC_APP_URL: ${{ steps.pages.outputs.base_url }}/riiffs/
           VITE_API_URL: ${{ vars.VITE_API_URL || 'https://backend-not-configured.invalid' }}
         run: |
           if [ "$VITE_API_URL" = "https://backend-not-configured.invalid" ]; then

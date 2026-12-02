@@ -16,6 +16,10 @@ Set the repository **Actions variable** `VITE_API_URL` to the deployed backend H
 
 Set backend `ALLOWED_ORIGINS` to the Pages site's origin (initially `https://daveseidman.github.io`). If a custom domain is added later, update CORS and rerun deployment.
 
+The production domain is `https://photobooth.lightboxlive.io`, with the booth at `/riiffs/`. The root also opens the same booth. The build creates both HTML entries with shared assets; `/riiffs/` is a physical Pages directory, not a React basename or a redirect. Keep the manifest and model paths under the asset base reported by Pages. Changing the custom domain requires a new build because Vite bakes these paths into the HTML and JavaScript.
+
+Include both `https://photobooth.lightboxlive.io` and `https://daveseidman.github.io` in backend `ALLOWED_ORIGINS`. Saved-photo QR codes use the backend's `/takeaway/:id` page with download/share controls. Existing frontend `#/takeaway/:id` links forward there as well. Keep `PUBLIC_PHOTO_ORIGIN` on the image backend so takeaways and their images remain reachable from phones.
+
 ## Render deployment
 
 Create a **Static Site** from this repository, branch `main`, with no root directory override:
@@ -30,9 +34,9 @@ Alternatively create a Render Blueprint from `render.yaml`. Vite variables are b
 
 Add a custom domain such as `riffs.lightboxlive.io` in Render, follow its DNS instructions, and wait for HTTPS verification. Add that exact origin to backend `ALLOWED_ORIGINS`. Leave `VITE_BASE_PATH` unset for a subdomain deployment.
 
-## Existing Every installation
+## Previous Every installation
 
-The existing Every frontend uses GitHub Pages at `photobooth.lightboxlive.io/every/`; its backend is a separate Render service. A new custom domain attached to that backend serves the same application, not a separate RiiFFS deployment. Use a new static site and backend in the existing Render account to retain Every. Repurposing the Every backend requires changing its repository/environment and replaces the existing application. Local November 8 backup records show its disk was deleted, so restore persistent storage before reusing it for QR photos.
+The custom domain now belongs to this RiiFFS Pages site. The previous Every frontend is no longer published at this domain. RiiFFS uses its own Render backend and persistent photo storage.
 
 ## Blush fluid
 
