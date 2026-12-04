@@ -59,9 +59,9 @@ function Backdrop({ source, settings }) {
   );
 }
 
-function TransmissionGlass({ settings, materialRef }) {
+function TransmissionGlass({ settings, materialRef, ...optics }) {
   return (
-    <MeshTransmissionMaterial ref={materialRef}
+    <MeshTransmissionMaterial ref={materialRef} {...optics}
       backside={settings.backside ?? true}
       samples={6}
       resolution={512}

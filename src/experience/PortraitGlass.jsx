@@ -66,6 +66,7 @@ export default function PortraitGlass({
           <Suspense fallback={null}>
             {displays ? <FragranceDisplays key={displayPhoto} photo={displayPhoto} retaking={retaking} onReady={onDisplaysReady}/> : <>
             <GlassScene
+              showFloatingBottle={false}
               onScentChange={onScentChange}
               source={source}
               vision={vision}
