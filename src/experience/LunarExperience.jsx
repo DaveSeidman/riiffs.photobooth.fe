@@ -406,6 +406,12 @@ export default function LunarExperience() {
           : "Step into frame"}
       </div>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
+        <div className="mirror-countdown-look">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21V3m-7 7 7-7 7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Look up</span>
+        </div>
         <div className="mirror-countdown-dial" key={countdown}>
           <span className="mirror-countdown-number">{countdown}</span>
         </div>

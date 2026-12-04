@@ -50,7 +50,11 @@
 .mirror-prompt { position: absolute; z-index: 10; top: 12%; left: 8%; right: 8%; text-align: center; font-size: clamp(calc(24 * var(--booth-unit, 1px)), 4.5vw, calc(48 * var(--booth-unit, 1px))); text-shadow: 0 2px calc(20 * var(--booth-unit, 1px)) #000, 0 1px 4px #000; pointer-events: none; }
 .mirror-prompt button { pointer-events: auto; }
 .lunar-mirror :where(button:not(.lunar-treatment):not(.mirror-shutter)) { border: 1px solid #ffffff55; border-radius: calc(30 * var(--booth-unit, 1px)); background: #110b1bd9; color: #fff; padding: calc(12 * var(--booth-unit, 1px)) calc(22 * var(--booth-unit, 1px)); font-size: calc(16 * var(--booth-unit, 1px)); }
-.lunar-mirror .mirror-shutter { position: absolute; z-index: 12; bottom: max(9%, calc(env(safe-area-inset-bottom) + calc(36 * var(--booth-unit, 1px)))); left: calc(50% - calc(60 * var(--booth-unit, 1px))); width: calc(120 * var(--booth-unit, 1px)); height: calc(120 * var(--booth-unit, 1px)); border-radius: 50%; background: #ffffffbb; border: 4px solid #fff; box-shadow: 0 0 0 4px #0004, inset 0 0 0 4px #282038; }
+.lunar-mirror .mirror-shutter { position: absolute; z-index: 12; bottom: max(9%, calc(env(safe-area-inset-bottom) + calc(36 * var(--booth-unit, 1px)))); left: calc(50% - calc(60 * var(--booth-unit, 1px))); width: calc(120 * var(--booth-unit, 1px)); height: calc(120 * var(--booth-unit, 1px)); border-radius: 50%; background: #21172ad9; border: calc(7 * var(--booth-unit, 1px)) solid #fff; box-shadow: 0 0 0 calc(4 * var(--booth-unit, 1px)) #0006; }
+.mirror-shutter::before {
+  content: ""; position: absolute; inset: calc(8 * var(--booth-unit, 1px));
+  border-radius: 50%; background: #fff; pointer-events: none;
+}
 .mirror-result-actions { position: absolute; bottom: 4%; left: 0; right: 0; z-index: 12; display: flex; justify-content: center; gap: calc(16 * var(--booth-unit, 1px)); }
 .mirror-error { position: absolute; z-index: 20; top: 3%; left: 5%; right: 5%; padding: calc(16 * var(--booth-unit, 1px)); border-radius: calc(12 * var(--booth-unit, 1px)); color: #fff; background: #681f3ce8; text-align: center; font-size: calc(16 * var(--booth-unit, 1px)); }
 .mirror-dev-tools { position: absolute; z-index: 30; bottom: calc(10 * var(--booth-unit, 1px)); left: calc(10 * var(--booth-unit, 1px)); display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--booth-unit, 1px)); max-width: 90%; padding: calc(12 * var(--booth-unit, 1px)); background: #090612ee; font-size: calc(14 * var(--booth-unit, 1px)); }
@@ -175,16 +179,32 @@
 }
 
 .lunar-mirror .mirror-countdown {
+  --dial-size: clamp(calc(138 * var(--booth-unit, 1px)), 33vmin, calc(330 * var(--booth-unit, 1px)));
   z-index: 19; pointer-events: none;
   background: radial-gradient(ellipse at center, #130e2999, transparent 62%);
 }
 .mirror-countdown-dial {
-  --dial-size: clamp(calc(138 * var(--booth-unit, 1px)), 33vmin, calc(330 * var(--booth-unit, 1px)));
   position: relative;
   display: grid; place-items: center; isolation: isolate;
   width: var(--dial-size); aspect-ratio: 1;
   border: 1px solid #f1e5ff8c; border-radius: 50%;
   box-shadow: 0 0 calc(40 * var(--booth-unit, 1px)) #ba83ff72, inset 0 0 calc(38 * var(--booth-unit, 1px)) #a278eb44;
+}
+.mirror-countdown-look {
+  position: absolute; left: 50%; translate: -50% 0;
+  bottom: calc(50% + var(--dial-size) / 2 + 3vmin);
+  display: grid; justify-items: center; gap: 1vmin;
+  color: #fff; white-space: nowrap; text-shadow: 0 2px 8px #171122;
+  font: 600 clamp(13px, 2.4vmin, calc(22 * var(--booth-unit, 1px)))/1.2 "DM Sans", sans-serif;
+}
+.mirror-countdown-look svg {
+  width: clamp(24px, 5vmin, calc(42 * var(--booth-unit, 1px)));
+  filter: drop-shadow(0 2px 6px #171122);
+  animation: mirror-look-up 900ms ease-out infinite;
+}
+@keyframes mirror-look-up {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-1.5vmin); }
 }
 .mirror-countdown-dial::before {
   content: ""; position: absolute; inset: -3px;
@@ -221,7 +241,7 @@
 @media (prefers-reduced-motion: reduce) {
   .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button,
   .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls,
-  .mirror-countdown-dial::before, .mirror-countdown-number { animation: none; }
+  .mirror-countdown-dial::before, .mirror-countdown-number, .mirror-countdown-look svg { animation: none; }
   .lunar-experience .mirror-choice button.fragrance-button { transform: none; }
   .mirror-shutter-flash { display: none; }
 }
