@@ -430,9 +430,11 @@ export default function LunarExperience() {
           </button>)}
         </div>
         <div className="mirror-choice-controls">
-          <h1 className="mirror-choice-title">Find your fragrance</h1>
-          <p>{analyzing ? "One moment…" : "Tap one of the bottles"}</p>
-          <button className="mirror-text-button" onClick={retake} disabled={leavingChoice}>Retake</button>
+          <div className="mirror-choice-heading">
+            <h1 className="mirror-choice-title">Find your fragrance</h1>
+            <p>{analyzing ? "One moment…" : "Tap one of the bottles"}</p>
+          </div>
+          <button className="fragrance-tap mirror-retake" onClick={retake} disabled={leavingChoice}>Retake</button>
         </div>
       </section>}
       {phase === "generating" && <GenerationScreen key={treatment} treatment={treatment} elapsed={elapsed} stage={stage} />}

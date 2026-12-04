@@ -68,6 +68,7 @@
   overflow: visible;
 }
 .mirror-choice {
+  --fragrance-action-inset: min(calc(clamp(48px, 8vw, 86px) + 8px), calc(var(--pedestal-face) - 54px));
   position: relative; grid-row: 2; z-index: 12;
   width: min(94%, 960px); margin: 0 auto;
   text-align: center;
@@ -127,25 +128,26 @@
 .mirror-stage > .lunar-glass-preview.displays { z-index: 3; pointer-events: none; }
 .phase-generating .lunar-glass-preview.displays { animation: mirror-photo-to-film 850ms ease-in both; }
 .is-leaving-choice .lunar-glass-preview.displays { animation: mirror-return-exposure 650ms ease-in both; }
-.fragrance-pedestal { display: block; text-align: center; height: var(--pedestal-face); padding-top: clamp(48px, 8vw, 86px); pointer-events: none; }
+.fragrance-pedestal { display: block; text-align: center; height: var(--pedestal-face); padding-top: var(--fragrance-action-inset); pointer-events: none; }
 
-.fragrance-tap {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 42px; margin-top: 8px; padding: 0 14px;
+.lunar-mirror .mirror-choice .fragrance-tap {
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; width: clamp(96px, 19vw, 128px); height: 42px;
+  min-height: 42px; margin: 0 auto; padding: 0 8px;
   border: 1px solid #bda8b3; border-radius: 999px;
   background: #fff; color: #594550;
   font: 600 clamp(11px, 1.8vw, 15px)/1 "DM Sans", sans-serif;
-  box-shadow: 0 2px 8px #6a4d5d1c;
+  white-space: nowrap; box-shadow: 0 2px 8px #6a4d5d1c;
 }
-.fragrance-button:active .fragrance-tap { background: #f4e2ec; }
+.lunar-mirror .mirror-choice :is(.fragrance-button:active .fragrance-tap, .mirror-retake:active) { background: #f4e2ec; }
 .mirror-choice .fragrance-button:hover:not(:disabled) .fragrance-pedestal { filter: brightness(1.07); }
 .mirror-choice .fragrance-button:focus-visible { outline: 2px solid #796275; outline-offset: 3px; }
 .mirror-choice-controls {
-  position: absolute; z-index: 21; bottom: max(26px, calc(var(--pedestal-face) - 72px)); left: 50%;
+  position: absolute; z-index: 21; top: calc(var(--bottle-height) + var(--fragrance-action-inset)); left: 50%;
   width: min(calc(var(--display-gap) + 8px), 520px);
   transform: translateX(-50%);
   text-align: center;
-  pointer-events: auto;
+  pointer-events: none;
   visibility: hidden;
 }
 .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls {
@@ -154,9 +156,9 @@
 }
 @keyframes mirror-choice-fade { from { opacity: 0; } }
 .mirror-choice-title { font: 400 clamp(22px, 3.2vw, 36px)/1.08 Georgia, serif; text-shadow: 0 1px 16px #fff, 0 1px 4px #fff; margin: 0; }
+.mirror-choice-heading { position: absolute; inset: auto 0 calc(100% + 16px); }
 .mirror-choice-controls p { font-size: clamp(14px, 1.8vw, 18px); margin: 8px 0 10px; color: #5e5359; }
-.mirror-choice-controls .mirror-text-button { margin-top: clamp(18px, 3vh, 36px); }
-.lunar-mirror .mirror-choice-controls button.mirror-text-button,
+.mirror-choice-controls .mirror-retake { pointer-events: auto; }
 .lunar-mirror button.mirror-fullscreen-button {
   min-height: 0; padding: 5px 8px; border: 0; border-radius: 0;
   background: transparent; color: #ffffffa8; font-size: 12px;
@@ -164,12 +166,6 @@
   box-shadow: none;
 }
 .lunar-mirror:has(.mirror-choice) button.mirror-fullscreen-button { color: #342a3280; }
-.lunar-mirror .mirror-choice-controls button.mirror-text-button {
-  min-width: 140px; min-height: 60px; padding: 15px 22px;
-  color: #382a34; background: #fff; border: 1px solid #967b8a;
-  border-radius: 999px; text-decoration: none; font-size: 18px; font-weight: 600;
-  box-shadow: 0 5px 18px #65515c33;
-}
 .lunar-mirror:has(.mirror-choice) button.mirror-fullscreen-button {
   top: max(12px, env(safe-area-inset-top)); right: auto; left: 50%;
   transform: translateX(-50%);
