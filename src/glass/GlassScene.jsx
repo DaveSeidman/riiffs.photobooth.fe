@@ -88,7 +88,7 @@ function TransmissionGlass({ settings, materialRef, ...optics }) {
   );
 }
 
-function Glass({ onScentChange, settings, recede = false, pose, source, facesRef, motionInfo }) {
+function Glass({ onScentChange, settings, recede = false, pose, source, facesRef, motionInfo, showFloatingBottle }) {
   const mesh = useRef(),
     angle = useRef(0);
   const { viewport, camera, controls } = useThree();
@@ -112,10 +112,10 @@ function Glass({ onScentChange, settings, recede = false, pose, source, facesRef
     };
   }, [recede]);
   const geometry = useMemo(
-    () => createOctagonalGlass(settings),
-    [settings.convexity, settings.bevel],
+    () => showFloatingBottle ? createOctagonalGlass(settings) : null,
+    [showFloatingBottle, settings.convexity, settings.bevel],
   );
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
   useFrame(({ clock }, delta) => {
     const rotationDelta = settings.spinning ? Math.min(delta, .05) : 0;
     const m = motion.current;
@@ -224,7 +224,7 @@ function Glass({ onScentChange, settings, recede = false, pose, source, facesRef
   const scale = Math.min(1, viewport.width / 5.1) * settings.scale;
   return (
     <group ref={mesh} scale={scale} userData={{dofObject:true}}>
-      {settings.model && settings.model !== "Octagon" ? (
+      {showFloatingBottle && (settings.model && settings.model !== "Octagon" ? (
         <Suspense fallback={null}>
           {["blush","pulse"].map(variant=><group key={variant} ref={node=>{bottles.current[variant]=node;}}
             visible={variant===cycle.current.current}>
@@ -235,7 +235,7 @@ function Glass({ onScentChange, settings, recede = false, pose, source, facesRef
         <mesh geometry={geometry}>
           <TransmissionGlass settings={settings} />
         </mesh>
-      )}
+      ))}
     </group>
   );
 }
@@ -250,6 +250,7 @@ export default function GlassScene({
   facesRef,
   motionInfo,
   onScentChange,
+  showFloatingBottle = true,
 }) {
   const { gl } = useThree();
   const product = useRef(null);
@@ -310,14 +311,15 @@ export default function GlassScene({
             source={source}
             facesRef={facesRef}
             motionInfo={motionInfo}
+            showFloatingBottle={showFloatingBottle}
           />
         )}
-        {(settings.sparkles ?? true) && settings.visible && (
+        {showFloatingBottle && (settings.sparkles ?? true) && settings.visible && (
           <SwirlSparkles pose={pose} settings={settings} />
         )}
       </group>
       <PortraitRelighting source={source} settings={settings} vision={vision} facesRef={facesRef} pose={pose} />
-      <CameraEnvironment source={source} settings={settings} />
+      {showFloatingBottle && <CameraEnvironment source={source} settings={settings} />}
     </>
   );
 }
