@@ -304,8 +304,7 @@
 .mirror-branding { position: absolute; inset: 0; z-index: 20; pointer-events: none; color: #fff; opacity: .82; }
 .mirror-brand-riiffs, .mirror-brand-lunar { position: absolute; top: max(calc(30 * var(--booth-unit, 1px)), env(safe-area-inset-top)); display: flex; flex-direction: column; gap: calc(7 * var(--booth-unit, 1px)); text-shadow: 0 1px calc(6 * var(--booth-unit, 1px)) #000b; }
 .mirror-brand-riiffs { left: max(calc(28 * var(--booth-unit, 1px)), env(safe-area-inset-left)); align-items: center; width: clamp(calc(84 * var(--booth-unit, 1px)), 13vw, calc(148 * var(--booth-unit, 1px))); }
-.mirror-brand-riiffs img { display: block; width: 100%; height: auto; filter: brightness(0) invert(1) drop-shadow(0 1px 2px #0009); mix-blend-mode: normal; }
-.mirror-brand-riiffs > span { font-size: clamp(calc(8 * var(--booth-unit, 1px)), 1vw, calc(11 * var(--booth-unit, 1px))); letter-spacing: .36em; padding-left: .36em; }
+.mirror-brand-riiffs img { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 2px #0009); }
 .mirror-brand-lunar { right: max(calc(28 * var(--booth-unit, 1px)), env(safe-area-inset-right)); align-items: flex-end; }
 .mirror-lunar-wordmark { display: flex; align-items: center; gap: calc(10 * var(--booth-unit, 1px)); font-size: clamp(calc(18 * var(--booth-unit, 1px)), 2.8vw, calc(30 * var(--booth-unit, 1px))); font-weight: 400; letter-spacing: .2em; }
 .mirror-lunar-wordmark i { display: inline-block; width: .65em; height: .65em; border: 1px solid currentColor; border-radius: 50%; background: linear-gradient(115deg, #fff 48%, transparent 49%); }
@@ -357,7 +356,7 @@
 .phase-result[data-treatment="blush"] :is(.mirror-stage, .lunar-portrait-reveal, .lunar-reveal-portrait, .mirror-result-actions) { background: #fff; }
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding { color: #201820; opacity: 1; }
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding > div { text-shadow: none; }
-.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; mix-blend-mode: normal; }
+.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; }
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-lunar-wordmark i { background: linear-gradient(115deg, currentColor 48%, transparent 49%); }
 
 @media (prefers-reduced-motion: no-preference) {

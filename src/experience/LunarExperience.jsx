@@ -365,8 +365,7 @@ export default function LunarExperience() {
         onFinish={() => setSweep(null)} />}
       <div className="mirror-branding" aria-label="RiiFFS Parfums — Lunar">
         <div className="mirror-brand-riiffs">
-          <img src={`${import.meta.env.BASE_URL}riiffs/riiffs-logo.png`} alt="RiiFFS" />
-          <span>PARFUMS</span>
+          <img src={`${import.meta.env.BASE_URL}riiffs/riiffs-full-logo-${choosingFragrance || (phase === "result" && treatment === "blush") ? "dark" : "white"}.png`} alt="RiiFFS Parfums" />
         </div>
         <div className="mirror-brand-lunar">
           <span className="mirror-lunar-wordmark"><i aria-hidden="true" />LUNAR</span>
