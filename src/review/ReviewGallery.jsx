@@ -31,7 +31,7 @@ function ReviewDetail({record,token,onSaved}) {
   return <article className="review-detail">
     <header><h2>{record.styleLabel||'Earlier generation'}</h2><p>{new Date(record.createdAt).toLocaleString()} · {record.status}{record.durationMs?` · ${(record.durationMs/1000).toFixed(1)}s`:''}</p></header>
     {record.verdict && <p className="review-detail-verdict">{record.verdict==='approved'?'✅ Approved':'❌ Rejected'} in contact sheet</p>}
-    {record.compositionVersion && record.compositionVersion < 3 && <p className="review-notice">Earlier artwork layout. New portraits use fixed placement and face-clearance checks.</p>}
+    {record.compositionVersion && record.compositionVersion < 3 && <p className="review-notice">Earlier artwork layout. New portraits use fixed artwork placement.</p>}
     {record.legacy&&<p className="review-notice">Earlier generation: the image below is the saved booth source. The exact resized fal input, original prompt, and model settings were not recorded.</p>}
     <div className="review-pair">
       <ReviewImage id={record.id} kind="input" token={token} label={record.legacy?'Saved source — not exact fal input':'Exact image sent to fal.ai'}/>
@@ -112,7 +112,8 @@ export default function ReviewGallery() {
   },[]);
   const visible=records.filter(r=>filter==='all'||
     (filter==='unreviewed'?!r.verdict:filter==='approved'||filter==='rejected'?r.verdict===filter:
-      filter==='unrated'?!r.rating:r.rating?.likeness==='not-me'));
+      filter==='unrated'?!r.rating:filter==='recognizable'?r.rating?.likeness==='clearly-me':
+        ['mostly-me','not-me'].includes(r.rating?.likeness)));
   const record=records.find(r=>r.id===selected)||(!selected?records[0]:undefined);
   const onSaved=updated=>{cancelLoad();setLoading(false);setRecords(list=>list.map(r=>r.id===updated.id?updated:r));};
   const approved=records.filter(r=>r.verdict==='approved').length,rejected=records.filter(r=>r.verdict==='rejected').length;
@@ -123,8 +124,8 @@ export default function ReviewGallery() {
         <a href="#/review/contact-sheet" aria-current={sheet?'page':undefined}>Contact sheet</a>
         <a href={selected?`#/review/${selected}`:'#/review'} aria-current={!sheet?'page':undefined}>Detailed review</a>
       </nav>
-      <div className="review-toolbar"><label>Show <select aria-label="Filter generations" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All generations</option><option value="unreviewed">No quick verdict</option><option value="approved">✅ Approved</option><option value="rejected">❌ Rejected</option><option value="unrated">No detailed rating</option><option value="identity">Identity drift</option></select></label>
-        {sheet && <label>Image <select aria-label="Review image" value={imageKind} onChange={e=>setImageKind(e.target.value)}><option value="composition">Finished composition</option><option value="output">AI portrait</option></select></label>}
+      <div className="review-toolbar"><label>Show <select aria-label="Filter generations" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All generations</option><option value="unreviewed">No quick verdict</option><option value="approved">✅ Approved</option><option value="rejected">❌ Rejected</option><option value="unrated">No detailed rating</option><option value="identity">Likeness drift</option><option value="recognizable">Everyone recognizable</option></select></label>
+        {sheet && <label>Image <select aria-label="Review image" value={imageKind} onChange={e=>setImageKind(e.target.value)}><option value="composition">Finished composition</option><option value="output">AI portrait</option><option value="input">Fal.ai input</option></select></label>}
         <span>{visible.length} generations</span><button onClick={()=>load(token)} disabled={loading}>Refresh</button><button onClick={()=>{cancelLoad();setLoading(false);setError('');sessionStorage.removeItem(reviewTokenKey);localStorage.removeItem(reviewTokenKey);setToken('');setDraft('');setRecords([]);setLoaded(false);}}>Lock</button></div>
       {error&&<p role="alert">{error}</p>}
       {sheet?<>

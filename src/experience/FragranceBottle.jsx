@@ -59,7 +59,7 @@ function Pedestal({ variant, bounds, reducedMotion, buffer, glassRef }) {
 }
 
 export default function FragranceDisplays({ photo, onReady, retaking }) {
-  const { camera, gl, size } = useThree();
+  const { camera, gl, size, viewport } = useThree();
   const [layout,setLayout] = useState(null);
   const elapsed = useRef(0), ready = useRef(false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,7 +68,7 @@ export default function FragranceDisplays({ photo, onReady, retaking }) {
   const portraitPlane = useRef(null);
   const [portrait,setPortrait] = useState(null);
   const backdrop = useMemo(() => new Color("#f7eaf0"), []);
-  const bufferScale = Math.min(1, 640 / Math.max(size.width,size.height));
+  const bufferScale = Math.min(viewport.dpr, 2560 / Math.max(size.width,size.height));
   const buffer = useFBO(Math.max(1,Math.round(size.width*bufferScale)), Math.max(1,Math.round(size.height*bufferScale)));
   useEffect(() => {
     let active = true;

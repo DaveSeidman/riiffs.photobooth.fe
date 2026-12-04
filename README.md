@@ -12,6 +12,8 @@ Camera access requires localhost or HTTPS. The development test photos are inten
 
 `.github/workflows/deploy-pages.yml` tests, builds, and deploys every push to `main`; it can also be run manually from Actions. Pages uses GitHub Actions as its publishing source. The workflow derives the asset base path and public URL from Pages configuration, including a future custom domain.
 
+F1 shows the frontend build version as `v<package version>+<commit SHA>`. Each pushed commit gets its own build ID automatically, and the SHA points to the matching GitHub commit and Actions run. Local development adds `-dev`. Update `package.json` and its lockfile together when cutting a numbered release.
+
 Set the repository **Actions variable** `VITE_API_URL` to the deployed backend HTTPS origin (without a trailing slash), then rerun the workflow. Without this variable, the site is a camera/visual preview and generation requests use an intentionally unavailable placeholder. Never store `FAL_KEY` in frontend variables.
 
 Set backend `ALLOWED_ORIGINS` to the Pages site's origin (initially `https://daveseidman.github.io`). If a custom domain is added later, update CORS and rerun deployment.

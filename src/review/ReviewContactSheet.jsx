@@ -9,7 +9,8 @@ function ContactCard({record,token,kind,onSaved}) {
   const [intent,setIntent]=useState(null),[saving,setSaving]=useState(false);
   const card=useRef(null),timer=useRef(null),sequence=useRef(0),queue=useRef(Promise.resolve());
   const saveRef=useRef(null);
-  const actualKind=kind==='composition' && record.compositionVersion && !record.compositionPending && record.status==='completed' ? 'composition' : 'output';
+  const hasComposition=record.compositionVersion && !record.compositionPending && record.status==='completed';
+  const actualKind=kind==='composition' && !hasComposition ? 'output' : kind;
   const verdict=intent ?? record.verdict ?? '';
 
   useEffect(()=>{
@@ -73,6 +74,11 @@ function ContactCard({record,token,kind,onSaved}) {
       <strong>{record.styleLabel||'Earlier generation'}</strong>
       <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString()}</time>
       <span className="review-contact-id">{record.id}</span>
+      {record.rating?.likeness && <small>{{
+        'clearly-me':'Everyone recognizable',
+        'mostly-me':'Some likeness drift',
+        'not-me':'One or more unrecognizable',
+      }[record.rating.likeness]}</small>}
       {record.status!=='completed' && <small>{record.compositionPending?'Finishing…':record.status.replaceAll('_',' ')}</small>}
       <div className="review-contact-actions">
         <button aria-label={`Approve ${record.id}`} aria-pressed={verdict==='approved'} onClick={()=>persist('approved')}>✅</button>

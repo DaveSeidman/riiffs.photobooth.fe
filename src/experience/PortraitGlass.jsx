@@ -56,7 +56,7 @@ export default function PortraitGlass({
         <Canvas
           frameloop={freeze ? "demand" : visible || displays ? "always" : "never"}
           camera={{ position: [0, 0, 8], fov: 38 }}
-          dpr={[1, 1.75]}
+          dpr={displays ? 2 : [1, 1.75]}
           gl={{
             antialias: false,
             preserveDrawingBuffer: true,

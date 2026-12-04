@@ -5,8 +5,7 @@ import { MeshTransmissionMaterial } from "@react-three/drei";
 import { MeshBasicMaterial, SRGBColorSpace, TextureLoader } from "three";
 import BottleAsset from "../glass/BottleAsset.jsx";
 import CameraEnvironment from "../glass/CameraEnvironment.jsx";
-import { photoFaceBoxes } from "./countPhotoFaces.js";
-import { campaignLayout } from "./campaignLayout.js";
+import { campaignArtwork, campaignCopyScale } from "./campaignLayout.js";
 import { assetUrl } from "../api.js";
 import { appConfig } from "../config.js";
 
@@ -16,19 +15,37 @@ class RenderBoundary extends Component {
   componentDidCatch(error) { this.props.fail(error); }
   render() { return this.state.failed ? null : this.props.children; }
 }
-function ProductFrame({patch,photo,treatment,width,height,done,fail}) {
+function ProductFrame({patch,photo,treatment,done,fail}) {
   const [texture,environment] = useLoader(TextureLoader,[patch,photo]);
   texture.colorSpace = environment.colorSpace = SRGBColorSpace;
-  const {gl,scene,camera} = useThree();
+  const {gl,scene,camera,viewport,setFrameloop} = useThree();
+  const productView = viewport.getCurrentViewport(camera,[0,0,0]);
+  const backdropView = viewport.getCurrentViewport(camera,[0,0,-1]);
   const backdrop = useRef();
+  const product = useRef();
   const frames = useRef(0);
   useEffect(() => () => {
     useLoader.clear(TextureLoader,[patch,photo]);
     texture.dispose(); environment.dispose();
   },[texture,environment,patch,photo]);
+  // Front-surface lettering must not appear in the background sampled through
+  // the glass. Otherwise it is refracted once and drawn again as doubled text.
+  useFrame(() => {
+    product.current?.traverse(object => {
+      if(object.userData.role==="label") object.visible=false;
+    });
+  },-1);
+  useFrame(() => {
+    product.current?.traverse(object => {
+      if(object.userData.role==="label") object.visible=true;
+    });
+    gl.render(scene,camera);
+  },1);
   useFrame(() => {
     if (++frames.current !== 3) return;
     requestAnimationFrame(async () => {
+      // This is a still render. Release the GPU while encoding and uploading it.
+      setFrameloop("never");
       try {
         const glass = await toBlob(gl.domElement,"image/png");
         // One cheap silhouette pass isolates the product from the photographic
@@ -56,18 +73,20 @@ function ProductFrame({patch,photo,treatment,width,height,done,fail}) {
   });
   return <>
     <mesh ref={backdrop} position={[0,0,-1]}>
-      <planeGeometry args={[width/600,height/600]}/>
+      <planeGeometry args={[backdropView.width,backdropView.height]}/>
       <meshBasicMaterial map={texture} toneMapped={false}/>
     </mesh>
     <CameraEnvironment source={{texture:environment,mirror:false}}
-      settings={{cameraEnvironment:true,stillEnvironment:true,cameraEnvironmentStrength:.4}} />
-    <ambientLight intensity={.4}/>
-    <directionalLight position={[0,3,6]} intensity={1.0}/>
-    <group scale={height/600/3.45*.88} rotation={[0,0,0]}>
-      <BottleAsset variant={treatment} material={<MeshTransmissionMaterial
-        transmissionSampler samples={4} resolution={512}
-        transmission={1} thickness={.08} ior={1.32}
-        roughness={.025} chromaticAberration={.025} anisotropicBlur={.005}
+      settings={{cameraEnvironment:true,stillEnvironment:true,cameraEnvironmentStrength:.4,environmentResolution:256,productSoftboxes:true}} />
+    <ambientLight intensity={.3}/>
+    <directionalLight position={[treatment==="pulse"?3:-3,4,5]} intensity={1.5}/>
+    <directionalLight position={[treatment==="pulse"?-3:3,2,-2]} intensity={.6}/>
+    <group ref={product} scale={productView.height/3.45*.86} rotation={[.045,.2,0]}>
+      <BottleAsset variant={treatment} studio material={<MeshTransmissionMaterial
+        backside samples={6} resolution={1024} backsideResolution={512}
+        transmission={1} thickness={.22} backsideThickness={.3} ior={1.46}
+        backsideEnvMapIntensity={.45}
+        roughness={.015} chromaticAberration={.012} anisotropicBlur={.003}
         color="#ffffff" attenuationDistance={15}
         clearcoat={1} clearcoatRoughness={.035} envMapIntensity={.55}
       />}/>
@@ -81,6 +100,39 @@ async function loadImage(url) {
   await image.decode();
   return image;
 }
+
+// The stills come from the tracking scene's rose petal meshes and albedo.
+// Place them in the open part of the portrait, below the copy and above the table.
+async function addBlushPetals(context) {
+  const base = import.meta.env.BASE_URL;
+  const petals = await Promise.all([0, 1, 2].map(index =>
+    loadImage(`${base}riiffs/petals/rose-petal-${index}.png`),
+  ));
+  const roseGlow = context.createRadialGradient(180, 720, 30, 180, 720, 450);
+  roseGlow.addColorStop(0, "rgba(237, 105, 151, .13)");
+  roseGlow.addColorStop(1, "rgba(237, 105, 151, 0)");
+  context.fillStyle = roseGlow;
+  context.fillRect(0, 0, 630, 1170);
+
+  const placements = [
+    {index: 1, x: 290, y: 520, size: 66, angle: -.6, opacity: .40, blur: 2.8},
+    {index: 0, x: 95, y: 650, size: 122, angle: -.35, opacity: .68, blur: 1.4},
+    {index: 2, x: 348, y: 785, size: 97, angle: .56, opacity: .58, blur: 2},
+    {index: 1, x: 218, y: 930, size: 72, angle: .8, opacity: .42, blur: 3.2},
+    {index: 0, x: 35, y: 1040, size: 109, angle: -1.1, opacity: .48, blur: 4},
+  ];
+  for (const {index, x, y, size, angle, opacity, blur} of placements) {
+    const petal = petals[index];
+    const height = size * petal.naturalHeight / petal.naturalWidth;
+    context.save();
+    context.translate(x, y);
+    context.rotate(angle);
+    context.filter = `blur(${blur}px)`;
+    context.globalAlpha = opacity;
+    context.drawImage(petal, -size / 2, -height / 2, size, height);
+    context.restore();
+  }
+}
 const toBlob = (canvas,type="image/jpeg") => new Promise((resolve,reject) =>
   canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not encode the finished image.")),type,.97));
 
@@ -92,7 +144,7 @@ async function groundProduct(context,render,bottle,treatment) {
     const product = document.createElement("canvas");
     product.width=bottle.width; product.height=bottle.height;
     const layer = product.getContext("2d");
-    layer.drawImage(mask,0,0);
+    layer.drawImage(mask,0,0,product.width,product.height);
     const {data} = layer.getImageData(0,0,product.width,product.height);
     let bottom=-1,left=product.width,right=0;
     for(let y=0;y<product.height;y++) for(let x=0;x<product.width;x++) {
@@ -101,7 +153,7 @@ async function groundProduct(context,render,bottle,treatment) {
     }
     if(bottom<0) throw new Error("The bottle silhouette could not be rendered.");
     layer.globalCompositeOperation="source-in";
-    layer.drawImage(glass,0,0);
+    layer.drawImage(glass,0,0,product.width,product.height);
     const baseY=bottle.y+bottom+1;
     const centerX=bottle.x+(left+right)/2;
     const width=right-left;
@@ -136,13 +188,13 @@ async function groundProduct(context,render,bottle,treatment) {
 
 async function composeCampaign(output,treatment,signal) {
   const photo = await loadImage(assetUrl(output.artwork));
-  const faces = await photoFaceBoxes(photo,{maxFaces:12});
-  const layout = campaignLayout(faces);
+  const layout = campaignArtwork;
   signal?.throwIfAborted();
   const canvas = document.createElement("canvas");
   canvas.width = 1200; canvas.height = 1800;
   const context = canvas.getContext("2d");
   context.drawImage(photo,0,0,1200,1800);
+  if (treatment === "blush") await addBlushPetals(context);
   const bottle = {x:Math.round(layout.bottle.x*1200),y:Math.round(layout.bottle.y*1800),
     width:Math.round(layout.bottle.width*1200),height:Math.round(layout.bottle.height*1800)};
   const patch = document.createElement("canvas");
@@ -162,45 +214,51 @@ async function composeCampaign(output,treatment,signal) {
       if (signal?.aborted) { abort(); return; }
       timeout = setTimeout(()=>reject(new Error("The glass render timed out. Please try again.")),30000);
       root.render(<RenderBoundary fail={reject}>
-        <Canvas orthographic camera={{position:[0,0,8],zoom:600,near:.1,far:50}}
-          dpr={1} gl={{antialias:true,preserveDrawingBuffer:true,alpha:true}}>
+        <Canvas camera={{position:[0,0,8],fov:32,near:.1,far:50}}
+          dpr={2} gl={{antialias:true,preserveDrawingBuffer:true,alpha:true}}>
           <Suspense fallback={null}><ProductFrame patch={patchUrl} photo={photoUrl} treatment={treatment}
-            width={bottle.width} height={bottle.height} done={resolve} fail={reject}/></Suspense>
+            done={resolve} fail={reject}/></Suspense>
         </Canvas>
       </RenderBoundary>);
     });
     await groundProduct(context,render,bottle,treatment);
     const base = import.meta.env.BASE_URL;
+    const logoTone = treatment === "pulse" ? "white" : "dark";
     const [house,product] = await Promise.all([
-      loadImage(`${base}riiffs/riiffs-logo.png`),loadImage(`${base}riiffs/lunar-${treatment}.svg`),
+      loadImage(`${base}riiffs/riiffs-full-logo-${logoTone}.png`),loadImage(`${base}riiffs/lunar-${treatment}.svg`),
     ]);
     const title=layout.title,x=title.x*1200,y=title.y*1800,width=title.width*1200;
-    const region=context.getImageData(Math.round(x),Math.round(y),Math.round(width),Math.round(title.height*1800));
-    let light=0;
-    for(let i=0;i<region.data.length;i+=16) light+=.2126*region.data[i]+.7152*region.data[i+1]+.0722*region.data[i+2];
-    const mean=light/(region.data.length/16);
-    const ink=mean>145?"#472437":"#ffffff";
-    function logo(image,left,top,w) {
-      const layer=document.createElement("canvas");
-      layer.width=Math.round(w); layer.height=Math.round(w*image.naturalHeight/image.naturalWidth);
-      const c=layer.getContext("2d");
-      c.drawImage(image,0,0,layer.width,layer.height);
-      c.globalCompositeOperation="source-in";c.fillStyle=ink;c.fillRect(0,0,layer.width,layer.height);
-      context.drawImage(layer,left,top);
-    }
-    logo(house,x,y,width*.38);
-    logo(product,x,y+98,width);
-    context.fillStyle=ink;context.font="23px Arial";
-    context.fillText("Scent From Another World",x,y+98+width*product.naturalHeight/product.naturalWidth+44,width);
+    const ink = treatment === "pulse" ? "#ffffff" : "#231f20";
+    const houseWidth = Math.round(width * .30);
+    const houseHeight = houseWidth * house.naturalHeight / house.naturalWidth;
+    context.drawImage(house, x, y, houseWidth, houseHeight);
+
+    const productTop = y + houseHeight + 44;
+    const productHeight = Math.round(width * product.naturalHeight / product.naturalWidth);
+    const productMark = document.createElement("canvas");
+    productMark.width = Math.round(width);
+    productMark.height = productHeight;
+    const markContext = productMark.getContext("2d");
+    markContext.drawImage(product, 0, 0, productMark.width, productHeight);
+    markContext.globalCompositeOperation = "source-in";
+    markContext.fillStyle = ink;
+    markContext.fillRect(0, 0, productMark.width, productHeight);
+    context.drawImage(productMark, x, productTop);
+
+    context.fillStyle = ink;
+    context.font = `${30 * campaignCopyScale}px Arial`;
+    context.textAlign = layout.align;
+    context.fillText("Scent From Another World", x, productTop + productHeight + 65, width);
     signal?.throwIfAborted();
     const form=new FormData();
     form.append("photo",await toBlob(canvas),"composition.jpg");
-    form.append("layout",JSON.stringify({faces,title:layout.title,bottle:layout.bottle}));
+    form.append("layout",JSON.stringify({faces:[],faceCheck:"disabled",alignment:layout.align,title:layout.title,bottle:layout.bottle}));
     const response=await fetch(`${appConfig.apiUrl}/api/compositions/${output.photoId}`,{
       method:"POST",headers:{Authorization:`Bearer ${output.compositionToken}`},body:form,signal,
     });
-    if (!response.ok) throw new Error((await response.json()).message || "Could not save the finished portrait.");
-    return {...output,compositionVersion:3,compositionPending:false,postcard:`${output.postcard}?rendered=1`};
+    const completed=await response.json();
+    if (!response.ok) throw new Error(completed.message || "Could not save the finished portrait.");
+    return {...output,printStatus:completed.printStatus||output.printStatus,compositionVersion:3,compositionPending:false,postcard:`${output.postcard}?rendered=1`};
   } finally {
     clearTimeout(timeout);signal?.removeEventListener("abort",abort);
     root.unmount();host.remove();URL.revokeObjectURL(patchUrl);URL.revokeObjectURL(photoUrl);

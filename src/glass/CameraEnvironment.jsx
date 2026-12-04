@@ -33,9 +33,9 @@ function CameraRoom({source,strength}) {
 }
 // Refresh reflections from the room at 10 Hz. Bottle motion and highlights
 // still render at display speed between changes to the environment texture.
-function LiveEnvironment({source, children, still}) {
+function LiveEnvironment({source, children, still, resolution=64}) {
   const room = useMemo(() => new Scene(), []);
-  const target = useMemo(() => new WebGLCubeRenderTarget(64, {type:HalfFloatType}), []);
+  const target = useMemo(() => new WebGLCubeRenderTarget(resolution, {type:HalfFloatType}), [resolution]);
   const camera = useMemo(() => new CubeCamera(.1, 1000, target), [target]);
   const lastUpdate = useRef(-Infinity);
   const lastVideoTime = useRef(-1);
@@ -62,10 +62,14 @@ export default function CameraEnvironment({source,settings}) {
   const live=settings.cameraEnvironment !== false;
   const lights = <>
     {live && <CameraRoom source={source} strength={settings.cameraEnvironmentStrength ?? .8}/>}
+    {settings.productSoftboxes && <>
+      <Lightformer form="rect" intensity={2.5} color="#fff0de" scale={[3,4,1]} position={[-3,3,5]} rotation={[0,.55,0]}/>
+      <Lightformer form="rect" intensity={1.2} color="#e4edff" scale={[2,5,1]} position={[4,1,2]} rotation={[0,-.8,0]}/>
+    </>}
     <Lightformer form="rect" intensity={live?2:8} color="white" scale={[.65,7,1]} position={[-3,1,3]} rotation={[0,.5,0]}/>
     <Lightformer form="rect" intensity={live?1.5:5} color="#eceaff" scale={[1,6,1]} position={[3,0,2]} rotation={[0,-.6,0]}/>
     <Lightformer form="rect" intensity={live?1.5:5} color="white" scale={[6,.6,1]} position={[0,4,1]} rotation={[Math.PI/2,0,0]}/>
     <Lightformer form="ring" intensity={live ? .7 : 3} color="#ffd6e6" scale={3} position={[0,1,-4]} rotation={[0,Math.PI,0]}/>
   </>;
-  return live ? <LiveEnvironment source={source} still={settings.stillEnvironment}>{lights}</LiveEnvironment> : <Environment resolution={256} frames={1}>{lights}</Environment>;
+  return live ? <LiveEnvironment source={source} still={settings.stillEnvironment} resolution={settings.environmentResolution}>{lights}</LiveEnvironment> : <Environment resolution={256} frames={1}>{lights}</Environment>;
 }

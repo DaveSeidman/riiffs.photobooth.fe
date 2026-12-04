@@ -9,12 +9,19 @@ function App() {
   useEffect(()=>{
     const update=()=>{
       const hash=location.hash;
-      document.documentElement.classList.toggle("hide-booth-cursor", location.hostname !== "localhost" && !/^#\/(?:review|takeaway)(?:\/|$)/.test(hash));
+      const fullscreen=Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.documentElement.classList.toggle("hide-booth-cursor", (location.hostname !== "localhost" || fullscreen) && !/^#\/(?:review|takeaway)(?:\/|$)/.test(hash));
       setRoute(hash);
     };
     update();
     window.addEventListener('hashchange',update);
-    return()=>window.removeEventListener('hashchange',update);
+    document.addEventListener('fullscreenchange',update);
+    document.addEventListener('webkitfullscreenchange',update);
+    return()=>{
+      window.removeEventListener('hashchange',update);
+      document.removeEventListener('fullscreenchange',update);
+      document.removeEventListener('webkitfullscreenchange',update);
+    };
   },[]);
   const takeaway=/^#\/takeaway(?:\/|$)/.test(route);
   const photoId=route.match(/^#\/takeaway\/(\d{13}-[a-f0-9]{6})(?:\?|$)/)?.[1];

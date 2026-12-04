@@ -396,6 +396,14 @@
   right: max(14px, env(safe-area-inset-right)); width: min(260px, calc(100vw - 28px));
   max-height: calc(100dvh - 118px); overflow: auto;
 }
+.mirror-build-version {
+  margin: 0 0 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #18151f;
+  color: #ece4f4;
+  font: 12px/1.4 ui-monospace, monospace;
+}
 .mirror-error[data-preview-error="true"] {
   top: auto; bottom: max(20px, env(safe-area-inset-bottom)); margin: 0;
 }

@@ -193,10 +193,15 @@ export default function LunarExperience() {
       try {
         if (id === epoch.current) {
           const capturePortrait = glassCaptureRef.current;
-          const blob = capturePortrait ? await capturePortrait() : await camera.capture();
+          // Sample the camera at the shutter, independently of the WebGL preview.
+          const cleanFrame = camera.capture();
+          const [sourceBlob, previewBlob] = await Promise.all([
+            cleanFrame,
+            capturePortrait ? capturePortrait().catch(() => cleanFrame) : cleanFrame,
+          ]);
           if (id !== epoch.current) return;
-          if (capturePortrait) camera.setCaptured(blob);
-          const detected = await withDeadline(() => countPhotoFaces(blob), 2500);
+          camera.setCaptured(previewBlob, undefined, sourceBlob);
+          const detected = await withDeadline(() => countPhotoFaces(sourceBlob), 2500);
           if (id === epoch.current) {
             setCount(Math.max(1, Math.min(4, detected || autoCountdown.current || camera.detected || 1)));
             setPhase("capture");
@@ -212,7 +217,7 @@ export default function LunarExperience() {
     }, 1000);
   };
   const generate = async ({
-    blob = camera.photo?.blob,
+    blob = camera.photo?.sourceBlob,
     selectedTreatment = treatment,
   } = {}) => {
     if (previewing) { preview("generating",selectedTreatment); return; }
@@ -238,17 +243,6 @@ export default function LunarExperience() {
           "The campaign portrait was not returned. Please try again.",
         );
       setStage("finishing");
-      const expected = count;
-      if (expected > 1) {
-        const imageResponse = await fetch(assetUrl(response.output.photo), {signal:controller.signal});
-        if (imageResponse.ok) {
-          const resultBlob = await imageResponse.blob();
-          const actual = await withDeadline(() => countPhotoFaces(resultBlob), 2500);
-          if (id !== epoch.current) return;
-          if (actual !== null && actual < expected)
-            throw new Error(`The AI portrait only shows ${actual} detectable face${actual === 1 ? "" : "s"}; your source has ${expected}. Please generate again to keep everyone.`);
-        }
-      }
       const finished = response.output.compositionPending
         ? await renderCampaign(response.output, selectedTreatment, controller.signal) : response.output;
       if (id !== epoch.current) return;
@@ -361,6 +355,7 @@ export default function LunarExperience() {
   return (
     <>
       <aside className="mirror-tools" hidden={!controls.visible} aria-label="Booth tools">
+        <p className="mirror-build-version" aria-label="Build version">{__BOOTH_BUILD_VERSION__}</p>
         <Leva fill hidden={!controls.visible} collapsed={false} titleBar={{title:"Lunar / Booth controls",drag:false}} />
       </aside>
     <main className={`lunar-experience lunar-mirror phase-${phase}${leavingResult ? " is-leaving-result" : ""}${leavingChoice ? " is-leaving-choice" : ""}`} data-treatment={treatment}>

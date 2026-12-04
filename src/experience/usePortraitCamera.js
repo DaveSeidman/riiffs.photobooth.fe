@@ -121,13 +121,12 @@ export function usePortraitCamera(previewActive = false) {
       canvas.toBlob(resolve, "image/jpeg", 0.94),
     );
     if (!blob) throw new Error("The camera could not capture that frame.");
-    setCaptured(blob);
     return blob;
   };
-  const setCaptured = (blob, peopleCount = detected || undefined) => {
+  const setCaptured = (blob, peopleCount = detected || undefined, sourceBlob = blob) => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = URL.createObjectURL(blob);
-    setPhoto({ blob, url: urlRef.current, peopleCount });
+    setPhoto({ sourceBlob, url: urlRef.current, peopleCount });
     setError("");
   };
   const upload = async (file) => {
