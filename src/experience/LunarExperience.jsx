@@ -10,12 +10,10 @@ import CapturedPrint from "./CapturedPrint.jsx";
 import GenerationScreen from "./GenerationScreen.jsx";
 import { preloadFragranceDisplays } from "./FragranceBottle.jsx";
 import PortraitGlass from "./PortraitGlass.jsx";
-import { countPhotoFaces } from "./countPhotoFaces.js";
 import { renderCampaign } from "./renderCampaign.jsx";
 import PortraitReveal from "./PortraitReveal.jsx";
 import TakeawayFlashes from "../takeaway/TakeawayFlashes.jsx";
 import { useSmileVision } from "./useSmileVision.js";
-import { withDeadline } from "./withDeadline.js";
 import { previewShortcut } from "./previewShortcut.js";
 import { createSmileGate } from "./handsFree.js";
 import { useBoothInactivity } from "../hooks/useBoothInactivity.js";
@@ -194,18 +192,15 @@ export default function LunarExperience() {
         if (id === epoch.current) {
           const capturePortrait = glassCaptureRef.current;
           // Sample the camera at the shutter, independently of the WebGL preview.
-          const cleanFrame = camera.capture();
-          const [sourceBlob, previewBlob] = await Promise.all([
+          const cleanFrame = camera.capture(() => id === epoch.current);
+          const [{ blob: sourceBlob, faceCount }, previewBlob] = await Promise.all([
             cleanFrame,
-            capturePortrait ? capturePortrait().catch(() => cleanFrame) : cleanFrame,
+            capturePortrait ? capturePortrait().catch(() => null) : null,
           ]);
           if (id !== epoch.current) return;
-          camera.setCaptured(previewBlob, undefined, sourceBlob);
-          const detected = await withDeadline(() => countPhotoFaces(sourceBlob), 2500);
-          if (id === epoch.current) {
-            setCount(Math.max(1, Math.min(4, detected || autoCountdown.current || camera.detected || 1)));
-            setPhase("capture");
-          }
+          camera.setCaptured(previewBlob ?? sourceBlob, undefined, sourceBlob);
+          setCount(Math.max(1, Math.min(4, faceCount || autoCountdown.current || camera.detected || 1)));
+          setPhase("capture");
         }
       } catch (e) {
         if (id === epoch.current) {

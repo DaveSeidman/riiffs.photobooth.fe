@@ -9,18 +9,13 @@ function App() {
   useEffect(()=>{
     const update=()=>{
       const hash=location.hash;
-      const fullscreen=Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      document.documentElement.classList.toggle("hide-booth-cursor", (location.hostname !== "localhost" || fullscreen) && !/^#\/(?:review|takeaway)(?:\/|$)/.test(hash));
+      document.documentElement.classList.toggle("hide-booth-cursor", !/^#\/(?:review|takeaway)(?:\/|$)/.test(hash));
       setRoute(hash);
     };
     update();
     window.addEventListener('hashchange',update);
-    document.addEventListener('fullscreenchange',update);
-    document.addEventListener('webkitfullscreenchange',update);
     return()=>{
       window.removeEventListener('hashchange',update);
-      document.removeEventListener('fullscreenchange',update);
-      document.removeEventListener('webkitfullscreenchange',update);
     };
   },[]);
   const takeaway=/^#\/takeaway(?:\/|$)/.test(route);

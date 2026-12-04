@@ -200,11 +200,11 @@
 .mirror-countdown-look svg {
   width: clamp(24px, 5vmin, calc(42 * var(--booth-unit, 1px)));
   filter: drop-shadow(0 2px 6px #171122);
-  animation: mirror-look-up 900ms ease-out infinite;
+  animation: mirror-look-up 1.8s cubic-bezier(.15, .65, .3, 1) both;
 }
 @keyframes mirror-look-up {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(-1.5vmin); }
+  from { transform: translateY(0); }
+  to { transform: translateY(-55dvh); }
 }
 .mirror-countdown-dial::before {
   content: ""; position: absolute; inset: -3px;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFaceWorker } from "./useFaceWorker.js";
 import { withDeadline } from "./withDeadline.js";
 import { countPhotoFaces } from "./countPhotoFaces.js";
+import { captureBurst } from "./captureBurst.js";
 
 export function usePortraitCamera(previewActive = false) {
   const videoRef = useRef(null),
@@ -92,36 +93,27 @@ export function usePortraitCamera(previewActive = false) {
     },
     onError() { facesRef.current = []; setDetected(0); },
   });
-  const capture = async () => {
+  const capture = async (isCurrent) => {
     const video = videoRef.current;
-    if (!video?.videoWidth)
-      throw new Error("Enable the camera first.");
-    const canvas = document.createElement("canvas");
-    canvas.height = 1600;
-    canvas.width = Math.round(1600 * window.innerWidth / window.innerHeight);
-    const c = canvas.getContext("2d"),
-      target = canvas.width / canvas.height,
-      aspect = video.videoWidth / video.videoHeight;
-    const w = aspect > target ? video.videoHeight * target : video.videoWidth,
-      h = w / target;
-    c.translate(canvas.width, 0);
-    c.scale(-1, 1);
-    c.drawImage(
-      video,
-      (video.videoWidth - w) / 2,
-      (video.videoHeight - h) / 2,
-      w,
-      h,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.94),
-    );
-    if (!blob) throw new Error("The camera could not capture that frame.");
-    return blob;
+    if (!video?.videoWidth) throw new Error("Enable the camera first.");
+    const height = 1600;
+    const width = Math.round(height * window.innerWidth / window.innerHeight);
+    const target = width / height;
+    const aspect = video.videoWidth / video.videoHeight;
+    const w = aspect > target ? video.videoHeight * target : video.videoWidth;
+    const h = w / target;
+    const x = (video.videoWidth - w) / 2;
+    const y = (video.videoHeight - h) / 2;
+    return captureBurst(video, () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      context.translate(width, 0);
+      context.scale(-1, 1);
+      context.drawImage(video, x, y, w, h, 0, 0, width, height);
+      return canvas;
+    }, isCurrent);
   };
   const setCaptured = (blob, peopleCount = detected || undefined, sourceBlob = blob) => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
