@@ -50,7 +50,16 @@
 .mirror-prompt { position: absolute; z-index: 10; top: 12%; left: 8%; right: 8%; text-align: center; font-size: clamp(calc(24 * var(--booth-unit, 1px)), 4.5vw, calc(48 * var(--booth-unit, 1px))); text-shadow: 0 2px calc(20 * var(--booth-unit, 1px)) #000, 0 1px 4px #000; pointer-events: none; }
 .mirror-prompt button { pointer-events: auto; }
 .lunar-mirror :where(button:not(.lunar-treatment):not(.mirror-shutter)) { border: 1px solid #ffffff55; border-radius: calc(30 * var(--booth-unit, 1px)); background: #110b1bd9; color: #fff; padding: calc(12 * var(--booth-unit, 1px)) calc(22 * var(--booth-unit, 1px)); font-size: calc(16 * var(--booth-unit, 1px)); }
-.lunar-mirror .mirror-shutter { position: absolute; z-index: 12; bottom: max(9%, calc(env(safe-area-inset-bottom) + calc(36 * var(--booth-unit, 1px)))); left: calc(50% - calc(60 * var(--booth-unit, 1px))); width: calc(120 * var(--booth-unit, 1px)); height: calc(120 * var(--booth-unit, 1px)); border-radius: 50%; background: #21172ad9; border: calc(7 * var(--booth-unit, 1px)) solid #fff; box-shadow: 0 0 0 calc(4 * var(--booth-unit, 1px)) #0006; }
+.lunar-mirror .mirror-shutter {
+  --shutter-size: calc(120 * var(--booth-unit, 1px));
+  position: absolute; z-index: 12;
+  bottom: calc(max(9%, env(safe-area-inset-bottom) + 36 * var(--booth-unit, 1px)) + var(--shutter-size));
+  left: calc(50% - var(--shutter-size) / 2);
+  width: var(--shutter-size); height: var(--shutter-size);
+  border-radius: 50%; background: transparent;
+  border: calc(7 * var(--booth-unit, 1px)) solid #fff;
+  box-shadow: 0 0 0 calc(4 * var(--booth-unit, 1px)) #0006;
+}
 .mirror-shutter::before {
   content: ""; position: absolute; inset: calc(8 * var(--booth-unit, 1px));
   border-radius: 50%; background: #fff; pointer-events: none;
