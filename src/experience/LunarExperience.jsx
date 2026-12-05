@@ -358,14 +358,14 @@ export default function LunarExperience() {
       {transition && <GlassTransition key={transition} sequence={glassPassIndex} returning={returning || transition === "restart"} treatment={transition === "restart" || transition.startsWith("scent-") ? sweep.scent : treatment}
         kind={transition} onMidpoint={transition === "restart" ? () => reset(true) : undefined}
         onFinish={() => setSweep(null)} />}
-      <div className="mirror-branding" aria-label="RiiFFS Parfums — Lunar">
+      {phase !== "result" && <div className="mirror-branding" aria-label="RiiFFS Parfums — Lunar">
         <div className="mirror-brand-riiffs">
-          <img src={`${import.meta.env.BASE_URL}riiffs/riiffs-full-logo-${choosingFragrance || (phase === "result" && treatment === "blush") ? "dark" : "white"}.png`} alt="RiiFFS Parfums" />
+          <img src={`${import.meta.env.BASE_URL}riiffs/riiffs-full-logo-${choosingFragrance ? "dark" : "white"}.png`} alt="RiiFFS Parfums" />
         </div>
-        {phase !== "result" && <div className="mirror-brand-lunar">
+        <div className="mirror-brand-lunar">
           <span className="mirror-brand-tagline">Scent from another world</span>
-        </div>}
-      </div>
+        </div>
+      </div>}
       <div className="mirror-stage">
         <div className={`mirror-live-layer${photo ? " is-away" : ""}`}>
         <video ref={camera.videoRef} autoPlay playsInline muted className="lunar-camera" />

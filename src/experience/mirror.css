@@ -209,12 +209,13 @@
 .mirror-countdown-look svg {
   width: clamp(24px, 5vmin, calc(42 * var(--booth-unit, 1px)));
   display: block; height: auto; aspect-ratio: 1;
+  position: relative; top: -6dvh;
   filter: drop-shadow(0 2px 6px #171122);
-  animation: mirror-look-up 2.6s cubic-bezier(.35, .15, .65, 1) 350ms both;
+  animation: mirror-look-up 2.85s cubic-bezier(.2, .15, .8, 1) 120ms both;
 }
 @keyframes mirror-look-up {
   from { transform: translateY(0); }
-  to { transform: translateY(var(--look-up-travel, -45dvh)); }
+  to { transform: translateY(var(--look-up-travel, calc(-44dvh + var(--dial-size) / 2 + 3vmin))); }
 }
 .mirror-countdown-dial::before {
   content: ""; position: absolute; inset: -3px;
@@ -252,7 +253,7 @@
   .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button,
   .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls,
   .mirror-countdown-dial::before, .mirror-countdown-number { animation: none; }
-  .mirror-countdown-look svg { --look-up-travel: -1.5vmin; }
+  .mirror-countdown-look svg { top: 0; --look-up-travel: -1.5vmin; }
   .lunar-experience .mirror-choice button.fragrance-button { transform: none; }
   .mirror-shutter-flash { display: none; }
 }
@@ -383,9 +384,9 @@
 
 .phase-result[data-treatment="blush"],
 .phase-result[data-treatment="blush"] :is(.mirror-stage, .lunar-portrait-reveal, .lunar-reveal-portrait, .mirror-result-actions) { background: #fff; }
-.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding { color: #201820; opacity: 1; }
-.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding > div { text-shadow: none; }
-.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; }
+.lunar-mirror.phase-capture:has(.mirror-choice) .mirror-branding { color: #201820; opacity: 1; }
+.lunar-mirror.phase-capture:has(.mirror-choice) .mirror-branding > div { text-shadow: none; }
+.lunar-mirror.phase-capture:has(.mirror-choice) .mirror-brand-riiffs img { filter: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .generation-progress span {
