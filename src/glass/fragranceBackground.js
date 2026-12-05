@@ -13,6 +13,7 @@ export const fragranceBackgroundFragment = `
   uniform float fluidReady;
   uniform sampler2D mask;
   uniform float maskReady;
+  uniform float personMix;
   uniform float time;
   uniform float pulseMix;
   uniform float waveDirection;
@@ -47,9 +48,13 @@ export const fragranceBackgroundFragment = `
       // The transparent gap reveals the live camera underneath during development.
       // It begins beyond the neon halo, not beneath the glowing tube.
       vec2 radius=maskTexel*outlineExtent+screenTexel*(outlineOffset+clearGap);
-      float windowMask = 1.;
-      if (texture2D(mask,uv).r < threshold+softness)
-        windowMask=smoothstep(threshold-softness,threshold+softness,expandMask(uv,radius));
+      float windowMask = 0.;
+      if (personMix > .005) {
+        windowMask = 1.;
+        if (texture2D(mask,uv).r < threshold+softness)
+          windowMask=smoothstep(threshold-softness,threshold+softness,expandMask(uv,radius));
+        windowMask *= personMix;
+      }
       vec2 p=(vUv-.5)*vec2(imageAspect,1.)*2.;
       // Evaluate both worlds only during the transition.
       float localMix = pulseMix;

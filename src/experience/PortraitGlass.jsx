@@ -32,6 +32,7 @@ export default function PortraitGlass({
   freeze,
   recede,
   retaking,
+  framingMix,
   settings = glassDefaults,
 }) {
   const motionInfo = useRef({rear:0,focusDistance:8});
@@ -88,6 +89,7 @@ export default function PortraitGlass({
               settings={settings}
               captureRef={captureRef}
               recede={recede}
+            framingMix={framingMix}
               motionInfo={motionInfo}
             />
             <BoothPostprocessing settings={settings} motionInfo={motionInfo} />

@@ -26,7 +26,7 @@ function BoothOrbit({ settings, recede }) {
     enableDamping dampingFactor={0.08} minDistance={3} maxDistance={16} />;
 }
 
-function Backdrop({ source, settings }) {
+function Backdrop({ source, settings, framing }) {
   const { viewport, camera, controls } = useThree();
   const group = useRef(), image = useRef();
   const direction = useMemo(() => new Vector3(), []);
@@ -38,7 +38,10 @@ function Backdrop({ source, settings }) {
     group.current.position.copy(camera.position).addScaledVector(direction, distance);
     group.current.quaternion.copy(camera.quaternion);
     const view = viewport.getCurrentViewport(camera, group.current.position);
-    const width = Math.max(view.width, view.height * source.width / source.height);
+    const aspectWidth = view.height * source.width / source.height;
+    const cover = Math.max(view.width, aspectWidth);
+    const contain = Math.min(view.width, aspectWidth);
+    const width = cover + (contain - cover) * framing.current.mix;
     image.current.scale.set(source.mirror ? -width : width, width * source.height / source.width, 1);
   });
   const view = viewport.getCurrentViewport(camera, [0, 0, -2.2]);
@@ -258,17 +261,29 @@ export default function GlassScene({
   onScentChange,
   showFloatingBottle = true,
   waveRequest,
+  framingMix = 0,
 }) {
   const { gl } = useThree();
   const product = useRef(null);
   const pendingCapture = useRef(null);
   const pose = useRef({ angle: 0, position: new Vector3(), quaternion: new Quaternion(), scale: 1 });
-  useFrame(() => {
+  const framing = useRef({ mix: 0, from: 0, to: 0, elapsed: 1 });
+  const reducedMotion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
+  useFrame((_, delta) => {
     // EffectComposer leaves autoClear disabled between its own frames.
     // Drei's earlier transmission passes reuse two FBOs and rely on render()
     // to clear them. Without this, old sparkles and depth accumulate in glass.
     gl.autoClear = true;
     if (pendingCapture.current) product.current.visible = false;
+    const tween = framing.current;
+    const target = framingMix;
+    if (target !== tween.to) {
+      tween.from = tween.mix;
+      tween.to = target;
+      tween.elapsed = 0;
+    }
+    tween.elapsed = reducedMotion.matches ? 1 : Math.min(1, tween.elapsed + delta);
+    tween.mix = tween.from + (tween.to - tween.from) * easeInOutQuad(tween.elapsed);
   }, -100);
   useEffect(() => {
     if (!canvasRef) return;
@@ -307,7 +322,7 @@ export default function GlassScene({
     <>
       <ambientLight intensity={0.3} />
       <BoothOrbit settings={settings} recede={recede} />
-      <Backdrop source={source} settings={settings} />
+      <Backdrop source={source} settings={settings} framing={framing} />
       <group ref={product}>
         {settings.visible && (
           <Glass
@@ -326,7 +341,7 @@ export default function GlassScene({
           <SwirlSparkles pose={pose} settings={settings} />
         )}
       </group>
-      <PortraitRelighting source={source} settings={settings} vision={vision} facesRef={facesRef} pose={pose} />
+      <PortraitRelighting source={source} settings={settings} vision={vision} facesRef={facesRef} pose={pose} framing={framing} />
       {showFloatingBottle && <CameraEnvironment source={source} settings={settings} />}
     </>
   );

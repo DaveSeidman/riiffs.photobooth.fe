@@ -13,11 +13,19 @@
 .mirror-stage > img { object-fit: cover; }
 .mirror-live-layer {
   position: fixed; inset: 0; overflow: hidden;
+  background: linear-gradient(180deg, #100c18, #211728 48%, #100c18);
   transform: translate3d(0, 0, 0) scale(1); opacity: 1;
   transition: transform 800ms cubic-bezier(.22, 1, .36, 1), opacity 800ms ease, visibility 0s;
 }
 .mirror-live-layer > video, .mirror-live-layer > .lunar-glass-preview {
   position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.mirror-live-layer > video {
+  transform: scaleX(-1) scale(var(--group-camera-scale, 1));
+  transition: transform 1s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror-live-layer > video { transition: none; }
 }
 .mirror-live-layer.is-away {
   transform: translate3d(0, 5%, 0) scale(1.04); opacity: 0;
@@ -226,17 +234,16 @@
 }
 .mirror-countdown-look {
   position: absolute; left: 50%; translate: -50% 0;
-  bottom: calc(50% + var(--dial-size) / 2 + 3vmin);
+  bottom: calc(50% + var(--dial-size) / 2 + 3vmin + 6dvh);
   display: grid; justify-items: center; gap: 1vmin;
   color: #fff; white-space: nowrap; text-shadow: 0 2px 8px #171122;
   font: 600 clamp(13px, 2.4vmin, calc(22 * var(--booth-unit, 1px)))/1.2 "DM Sans", sans-serif;
+  animation: mirror-look-up 2.85s cubic-bezier(.2, .15, .8, 1) 120ms both;
 }
 .mirror-countdown-look svg {
   width: clamp(48px, 10vmin, calc(84 * var(--booth-unit, 1px)));
   display: block; height: auto; aspect-ratio: 1;
-  position: relative; top: -6dvh;
   filter: drop-shadow(0 2px 6px #171122);
-  animation: mirror-look-up 2.85s cubic-bezier(.2, .15, .8, 1) 120ms both;
 }
 @keyframes mirror-look-up {
   from { transform: translateY(0); }
@@ -278,7 +285,7 @@
   .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button,
   .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls,
   .mirror-countdown-dial::before, .mirror-countdown-number { animation: none; }
-  .mirror-countdown-look svg { top: 0; --look-up-travel: -1.5vmin; }
+  .mirror-countdown-look { bottom: calc(50% + var(--dial-size) / 2 + 3vmin); animation: none; }
   .lunar-experience .mirror-choice button.fragrance-button { transform: none; }
   .mirror-shutter-flash { display: none; }
 }
@@ -457,5 +464,5 @@
   bottom: max(8%, calc(env(safe-area-inset-bottom) + 24 * var(--booth-unit, 1px)));
   margin: 0; text-align: center; pointer-events: none;
   color: #fff; text-shadow: 0 1px 5px #151018, 0 1px 10px #151018;
-  font: 500 calc(15 * var(--booth-unit, 1px))/1.35 "DM Sans", sans-serif;
+  font: 400 calc(30 * var(--booth-unit, 1px))/1.35 "DM Sans", sans-serif;
 }

@@ -7,7 +7,6 @@ import { QRCodeSVG } from "qrcode.react";
 import { useBoothControls } from "./useBoothControls.js";
 import GlassTransition from "./GlassTransition.jsx";
 import BoothPrompt from "./BoothPrompt.jsx";
-import { useArmSweep } from "./useArmSweep.js";
 import CapturedPrint from "./CapturedPrint.jsx";
 import GenerationScreen from "./GenerationScreen.jsx";
 import { preloadFragranceDisplays } from "./FragranceBottle.jsx";
@@ -18,6 +17,9 @@ import TakeawayFlashes from "../takeaway/TakeawayFlashes.jsx";
 import { useSmileVision } from "./useSmileVision.js";
 import { previewShortcut } from "./previewShortcut.js";
 import { createSmileGate } from "./handsFree.js";
+import { createFacePresence } from "../lib/facePresence.js";
+import { groupFramingMix } from "./groupFraming.js";
+import { useMotionSweep } from "./useMotionSweep.js";
 import { useBoothInactivity } from "../hooks/useBoothInactivity.js";
 import "./experience.css";
 import "./mirror.css";
@@ -26,7 +28,27 @@ const RESULT_SECONDS = 30;
 
 export default function LunarExperience() {
   const [previewPair,setPreviewPair] = useState(null);
+  const [framingMix, setFramingMix] = useState(0);
+  const wideFraming = framingMix > 0;
+  const groupPresence = useRef(createFacePresence({ enterMs: 220, leaveMs: 1200 }));
   const camera = usePortraitCamera(Boolean(previewPair));
+  useEffect(() => {
+    const video = camera.videoRef.current;
+    if (!video) return;
+    const update = () => {
+      const feedAspect = video.videoWidth / video.videoHeight;
+      const screenAspect = video.clientWidth / video.clientHeight;
+      const ratio = screenAspect / feedAspect;
+      video.style.setProperty("--group-camera-scale", String(ratio > 0 ? 1 - (1 - Math.min(ratio, 1 / ratio)) * framingMix : 1));
+    };
+    update();
+    video.addEventListener("loadedmetadata", update);
+    window.addEventListener("resize", update);
+    return () => {
+      video.removeEventListener("loadedmetadata", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [camera.videoRef, framingMix]);
   useEffect(() => {
     if (window.requestIdleCallback) {
       const id = window.requestIdleCallback(preloadFragranceDisplays, { timeout: 1500 });
@@ -106,15 +128,17 @@ export default function LunarExperience() {
   }, [phase]);
   const captureBusy = useRef(false), autoCountdown = useRef(0);
   const gate = useRef(createSmileGate());
-  const smile = useSmileVision(camera.videoRef, camera.status === "Live camera", !previewing && !photo && !controls.visible);
+  const smile = useSmileVision(camera.videoRef, camera.status === "Live camera", !previewing && !photo && !controls.visible, wideFraming);
   const waveRequest = useRef(null);
-  const canSwipe = !photo && phase === "welcome" && !controls.visible && controls.previewMode === "auto" && !graphicsFailed;
-  const swipeReady = useArmSweep(camera.videoRef, camera.status === "Live camera" && !graphicsFailed, canSwipe, wave => {
+  const canWave = !photo && phase === "welcome" && camera.status === "Live camera" && !controls.visible && controls.previewMode === "auto" && !graphicsFailed;
+  useMotionSweep(camera.videoRef, camera.facesRef, canWave, wave => {
     if (!captureBusy.current) waveRequest.current = wave;
   });
   const glassPassIndex = useRef(0);
   const [sweep,setSweep] = useState(null);
   const reset = (keepSweep = false) => {
+    groupPresence.current = createFacePresence({ enterMs: 220, leaveMs: 1200 });
+    setFramingMix(0);
     if (!keepSweep) setSweep(null);
     previewJump.current++;
     previewPortraits.cancel();
@@ -199,7 +223,7 @@ export default function LunarExperience() {
         if (id === epoch.current) {
           const capturePortrait = glassCaptureRef.current;
           // Sample the camera at the shutter, independently of the WebGL preview.
-          const cleanFrame = camera.capture(() => id === epoch.current);
+          const cleanFrame = camera.capture(() => id === epoch.current, { wide: wideFraming });
           const [{ blob: sourceBlob, faceCount }, previewBlob] = await Promise.all([
             cleanFrame,
             capturePortrait ? capturePortrait().catch(() => null) : null,
@@ -314,14 +338,40 @@ export default function LunarExperience() {
     if (camera.photo && phase === "welcome") setPhase("capture");
   }, [camera.photo, phase]);
   useEffect(() => {
+    if (photo || previewing || camera.status !== "Live camera") return;
+    const updateFraming = () => {
+      if (captureBusy.current) return;
+      const now = performance.now();
+      const smileSample = smile.latest.current;
+      const visibleSmiles = now - smileSample.timestamp < 700 ? smileSample.scores.length : 0;
+      const faces = camera.facesRef.current;
+      const hasGroup = Math.max(faces.length, visibleSmiles) >= 2;
+      const present = groupPresence.current(hasGroup, now);
+      const video = camera.videoRef.current;
+      const ratio = video ? (video.clientWidth / video.clientHeight) / (video.videoWidth / video.videoHeight) : 1;
+      const target = hasGroup ? groupFramingMix(faces, ratio) : .5;
+      // Hold the widest framing until the group leaves so edge detections
+      // cannot cause the camera to repeatedly zoom in and out.
+      setFramingMix(previous => present ? Math.max(previous, target) : 0);
+    };
+    updateFraming();
+    const timer = setInterval(updateFraming, 125);
+    return () => clearInterval(timer);
+  }, [photo, previewing, camera.status, camera.facesRef, camera.videoRef, smile.latest]);
+  useEffect(() => {
     if (previewing || controls.visible || camera.uploading || ["generating", "result"].includes(phase) || smile.sample.status !== "ready") return;
     const sample = smile.sample;
     if (!photo && !captureBusy.current && performance.now() - smile.sample.timestamp < 700) {
+      if (camera.detected >= 2 && (!wideFraming || sample.scores.length < camera.detected)) {
+        gate.current = createSmileGate();
+        setCue(wideFraming ? "smile" : "settling");
+        return;
+      }
       const next = gate.current(sample, sample.timestamp);
       setCue(next);
       if (next === "capture") actions.current.capture({automatic:true});
     }
-  }, [smile.sample, Boolean(photo), previewing, camera.uploading, controls.visible, phase, count]);
+  }, [smile.sample, Boolean(photo), previewing, camera.uploading, camera.detected, controls.visible, phase, wideFraming]);
   useEffect(() => {
     const keydown = event => {
       const mode=previewShortcut(event);
@@ -381,7 +431,7 @@ export default function LunarExperience() {
         {!graphicsFailed && (camera.status === "Live camera" || photo) && (
           <PortraitGlass waveRequest={waveRequest} onScentChange={(scent, direction) => {
             if (!direction && !photo && countdown === null && !returning) setSweep({kind:"scent",scent});
-          }} videoRef={camera.videoRef} facesRef={camera.facesRef} captureRef={glassCaptureRef}
+          }} videoRef={camera.videoRef} facesRef={camera.facesRef} captureRef={glassCaptureRef} framingMix={framingMix}
             cameraLive={camera.status === "Live camera"} displays={Boolean(photo && phase !== "result")} displayPhoto={photo?.url}
             freeze={phase === "generating"} retaking={leavingChoice} onFailure={() => setGraphicsFailed(true)} onDisplaysReady={()=>setDisplaysReady(true)}
             visible={(!photo && phase !== "generating") || leavingChoice || leavingResult} recede={bottleDocked}
@@ -409,7 +459,7 @@ export default function LunarExperience() {
             : "Step into frame"
           } />}
       </div>}
-      {canSwipe && swipeReady && <p className="mirror-swipe-hint">Swipe to change the <em>mood</em></p>}
+      {canWave && <p className="mirror-swipe-hint">Wave left or right to change the mood</p>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
         <div className="mirror-countdown-look">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

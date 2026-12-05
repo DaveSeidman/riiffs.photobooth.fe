@@ -6,6 +6,7 @@ import { FluidField, BLUSH_DEFAULTS } from "./fluid/FluidField.js";
 import { followTarget } from "./followTarget.js";
 import { maskContourGLSL } from "./maskContour.js";
 import { fragranceBackgroundVertex, fragranceBackgroundFragment } from "./fragranceBackground.js";
+import { createFacePresence } from "../lib/facePresence.js";
 
 const vertexShader = `
   varying vec2 vUv;
@@ -33,6 +34,7 @@ const fragmentShader = `
   uniform float mirrorSign;
   uniform float showMask;
   uniform float objectMaskPass;
+  uniform float personMix;
   uniform vec3 outlineColor;
   uniform float outlineStrength;
   uniform float outlineWidth;
@@ -60,8 +62,8 @@ const fragmentShader = `
       neonAlpha = clamp((tube+glow)*outlineStrength,0.,.98);
     }
     float compositeAlpha = alpha + neonAlpha*(1.-alpha);
-    if (compositeAlpha < .005) discard;
-    if (objectMaskPass > .5) { gl_FragColor=vec4(0.,0.,0.,compositeAlpha); return; }
+    if (compositeAlpha*personMix < .005) discard;
+    if (objectMaskPass > .5) { gl_FragColor=vec4(0.,0.,0.,compositeAlpha*personMix); return; }
     vec3 base = sRGBTransferEOTF(texture2D(video, vUv)).rgb;
     // A soft convex face estimate supplies a moving key and rim. The mask
     // separates people; this is an artistic light model, not recovered 3D normals.
@@ -99,6 +101,7 @@ const fragmentShader = `
     vec3 neon = mix(outlineColor, mix(outlineColor, vec3(1.), .7), clamp(tube*1.3,0.,.65));
     vec3 composite = (colour*alpha + neon*neonAlpha*(1.-alpha)) / max(compositeAlpha,.001);
     gl_FragColor = showMask > .5 ? vec4(vec3(confidence),max(alpha,neonAlpha)) : vec4(composite, compositeAlpha);
+    gl_FragColor.a *= personMix;
     #include <colorspace_fragment>
     if (showMask < .5) {
       float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
@@ -106,7 +109,7 @@ const fragmentShader = `
     }
   }`;
 
-export default function PortraitRelighting({ source, settings, vision, facesRef, pose }) {
+export default function PortraitRelighting({ source, settings, vision, facesRef, pose, framing }) {
   const group = useRef(), image = useRef(), background = useRef();
   const { gl, camera, viewport, controls, size } = useThree();
   const fluid = useRef(null);
@@ -132,15 +135,17 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
   const origin = useMemo(() => new Vector3(), []);
   const backColour = useMemo(() => new Color(), []);
   const pulseColour = useMemo(() => new Color(), []);
+  const personPresent = useMemo(() => createFacePresence({ enterMs: 140, leaveMs: 550 }), [source]);
   const uniforms = useMemo(() => ({
     video: {value:source.texture}, mask:{value:null}, lightPosition:{value:new Vector3()},
     lightColor:{value:new Color()}, strength:{value:1}, ambient:{value:1}, reach:{value:4},
     rimStrength:{value:.5}, rimWidth:{value:1.5}, maskTexel:{value:[1/384,1/288]}, threshold:{value:.5}, softness:{value:.24},
     outlineColor:{value:new Color("#ff19bd")}, outlineStrength:{value:1.8}, outlineWidth:{value:1.5}, outlineOffset:{value:10}, screenTexel:{value:[1/720,1/1280]},
-    mirrorSign:{value:source.mirror ? -1 : 1}, showMask:{value:0}, objectMaskPass:{value:0}, headCount:{value:0},
+    mirrorSign:{value:source.mirror ? -1 : 1}, showMask:{value:0}, objectMaskPass:{value:0}, personMix:{value:0}, headCount:{value:0},
     heads:{value:Array.from({length:4},()=>new Vector4())},
   }), [source]);
   const backgroundUniforms = useMemo(() => ({
+    personMix:{value:0},
     pulseSky:{value:null}, skyReady:{value:0}, skyUvScale:{value:[1,1]}, blushFluid:{value:null}, fluidReady:{value:0}, video:{value:source.texture}, mask:{value:null}, maskReady:{value:1}, time:{value:0}, pulseMix:{value:0}, waveDirection:{value:0}, waveTilt:{value:0}, waveToPulse:{value:0}, visibleWidth:{value:1}, mirrorSign:{value:source.mirror ? -1 : 1},
     threshold:{value:.5}, softness:{value:.24}, outlineExtent:{value:2.4}, outlineOffset:{value:10}, clearGap:{value:24}, backgroundOpacity:{value:.75},
     maskTexel:{value:[1/384,1/288]}, screenTexel:{value:[1/720,1/1280]}, imageAspect:{value:source.width/source.height},
@@ -152,12 +157,21 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
     const active = (settings.segmentation ?? true) && vision?.current.ready;
     group.current.visible = Boolean(active);
     if (!active) return;
+    const faces = facesRef?.current ?? [];
+    const now = performance.now();
+    // A segmentation blob alone cannot open a foreground window in an empty booth.
+    const target = !facesRef || personPresent(faces.length > 0, now) ? 1 : 0;
+    u.personMix.value += (target-u.personMix.value)*(1-Math.exp(-14*delta));
+    image.current.visible = u.personMix.value > .005;
     const distance = camera.position.distanceTo(controls?.target ?? origin);
     camera.getWorldDirection(direction);
     group.current.position.copy(camera.position).addScaledVector(direction, distance);
     group.current.quaternion.copy(camera.quaternion);
     const view = viewport.getCurrentViewport(camera, group.current.position);
-    const width = Math.max(view.width, view.height*source.width/source.height);
+    const aspectWidth = view.height * source.width / source.height;
+    const cover = Math.max(view.width, aspectWidth);
+    const contain = Math.min(view.width, aspectWidth);
+    const width = cover + (contain - cover) * framing.current.mix;
     image.current.scale.set(source.mirror ? -width : width, width*source.height/source.width, 1);
     u.mask.value = vision.current.texture;
     u.maskTexel.value = [1/vision.current.texture.image.width,1/vision.current.texture.image.height];
@@ -188,6 +202,7 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
     bg.video.value = source.texture;
     bg.mask.value = u.mask.value;
     bg.maskReady.value = 1;
+    bg.personMix.value = u.personMix.value;
     bg.maskTexel.value = u.maskTexel.value;
     bg.threshold.value = u.threshold.value;
     bg.softness.value = u.softness.value;
@@ -215,7 +230,6 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
       bg.pulseSky.value=starfield.current.output.texture;bg.skyReady.value=1;
       bg.skyUvScale.value=[width/view.width,(width*source.height/source.width)/view.height];
     }
-    const faces = facesRef?.current ?? [];
     if (fluid.current && settings.fragranceBackground !== false && (bg.pulseMix.value < .999 || targetMix < 1)) {
       fluid.current.tick(Math.min(delta,.033)*(settings.backgroundSpeed ?? 1), {
         paused:document.hidden || reducedMotion.matches, faces, time:clock.elapsedTime, wall:{height:1},

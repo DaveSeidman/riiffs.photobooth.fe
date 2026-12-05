@@ -93,15 +93,15 @@ export function usePortraitCamera(previewActive = false) {
     },
     onError() { facesRef.current = []; setDetected(0); },
   });
-  const capture = async (isCurrent) => {
+  const capture = async (isCurrent, { wide = false } = {}) => {
     const video = videoRef.current;
     if (!video?.videoWidth) throw new Error("Enable the camera first.");
-    const height = 1600;
-    const width = Math.round(height * window.innerWidth / window.innerHeight);
+    const wideWidth = Math.min(1600, video.videoWidth);
+    const height = wide ? Math.round(wideWidth * video.videoHeight / video.videoWidth) : 1600;
+    const width = wide ? wideWidth : Math.round(height * window.innerWidth / window.innerHeight);
     const target = width / height;
-    const aspect = video.videoWidth / video.videoHeight;
-    const w = aspect > target ? video.videoHeight * target : video.videoWidth;
-    const h = w / target;
+    const w = wide ? video.videoWidth : Math.min(video.videoWidth, video.videoHeight * target);
+    const h = wide ? video.videoHeight : w / target;
     const x = (video.videoWidth - w) / 2;
     const y = (video.videoHeight - h) / 2;
     return captureBurst(video, () => {
