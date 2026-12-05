@@ -88,7 +88,7 @@ function TransmissionGlass({ settings, materialRef, ...optics }) {
   );
 }
 
-function Glass({ onScentChange, settings, recede = false, pose, source, facesRef, motionInfo, showFloatingBottle }) {
+function Glass({ onScentChange, settings, recede = false, pose, source, facesRef, motionInfo, showFloatingBottle, waveRequest }) {
   const mesh = useRef(),
     angle = useRef(0);
   const { viewport, camera, controls } = useThree();
@@ -195,13 +195,18 @@ function Glass({ onScentChange, settings, recede = false, pose, source, facesRef
     );
     pose.current.quaternion.copy(mesh.current.quaternion);
     const wasSwapping = cycle.current.swapping;
+    const waveDirection = waveRequest?.current || 0;
+    if (waveRequest) waveRequest.current = 0;
     const state=advanceFragranceCycle(cycle.current,settings.spinning ? Math.min(delta,.1) : 0,{
-      rear:settings.headOrbit?tracking.rear:1, paused:recede || document.hidden,
+      rear:showFloatingBottle && settings.headOrbit ? tracking.rear : 1, paused:recede || document.hidden,
+      waveDirection,
       enabled:settings.autoFragranceCycle !== false && settings.model !== "Octagon",
       interval:settings.fragranceCycleSeconds ?? 30,
     });
-    if (!wasSwapping && state.swapping) onScentChange?.(state.to);
+    if (!wasSwapping && state.swapping) onScentChange?.(state.to, state.waveDirection);
     pose.current.fragranceMix=fragranceMix(state);
+    pose.current.waveDirection=state.waveDirection;
+    pose.current.waveToPulse=state.to === "pulse";
     for(const variant of ["blush","pulse"]) {
       const bottle=bottles.current[variant]; if(!bottle) continue;
       if(state.swapping) {
@@ -251,6 +256,7 @@ export default function GlassScene({
   motionInfo,
   onScentChange,
   showFloatingBottle = true,
+  waveRequest,
 }) {
   const { gl } = useThree();
   const product = useRef(null);
@@ -312,6 +318,7 @@ export default function GlassScene({
             facesRef={facesRef}
             motionInfo={motionInfo}
             showFloatingBottle={showFloatingBottle}
+            waveRequest={waveRequest}
           />
         )}
         {showFloatingBottle && (settings.sparkles ?? true) && settings.visible && (

@@ -26,6 +26,7 @@ export default function PortraitGlass({
   displayPhoto,
   onDisplaysReady,
   onScentChange,
+  waveRequest,
   onFailure,
   cameraLive,
   freeze,
@@ -80,6 +81,7 @@ export default function PortraitGlass({
             <GlassScene
               showFloatingBottle={false}
               onScentChange={onScentChange}
+              waveRequest={waveRequest}
               source={source}
               vision={vision}
               facesRef={facesRef}

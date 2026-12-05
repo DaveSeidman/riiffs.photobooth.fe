@@ -15,6 +15,10 @@ export const fragranceBackgroundFragment = `
   uniform float maskReady;
   uniform float time;
   uniform float pulseMix;
+  uniform float waveDirection;
+  uniform float waveToPulse;
+  uniform float visibleWidth;
+  uniform float mirrorSign;
   uniform float threshold;
   uniform float softness;
   uniform float outlineExtent;
@@ -47,11 +51,20 @@ export const fragranceBackgroundFragment = `
         windowMask=smoothstep(threshold-softness,threshold+softness,expandMask(uv,radius));
       vec2 p=(vUv-.5)*vec2(imageAspect,1.)*2.;
       // Evaluate both worlds only during the transition.
+      float localMix = pulseMix;
+      if (abs(waveDirection) > .5 && pulseMix > .001 && pulseMix < .999) {
+        float x = clamp(.5 + (vUv.x - .5) * mirrorSign / visibleWidth, 0., 1.);
+        if (waveDirection < 0.) x = 1. - x;
+        float progress = mix(1. - pulseMix, pulseMix, waveToPulse);
+        float edge = mix(-.17, 1.17, progress);
+        float revealed = 1. - smoothstep(edge - .16, edge + .16, x);
+        localMix = mix(1. - revealed, revealed, waveToPulse);
+      }
       vec3 artwork;
       if (windowMask > .999) artwork=cameraColor;
       else if (pulseMix < .001) artwork=blush(p);
       else if (pulseMix > .999) artwork=pulse(p);
-      else artwork=mix(blush(p),pulse(p),pulseMix);
+      else artwork=mix(blush(p),pulse(p),localMix);
       float artworkAlpha=(1.-windowMask)*backgroundOpacity;
       gl_FragColor=vec4(mix(cameraColor,artwork,artworkAlpha),1.);
     }

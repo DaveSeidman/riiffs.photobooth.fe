@@ -22,3 +22,6 @@ After capture, leaning the group center left/right by 9% of the frame for 1.6 se
 Person masks now receive separable Gaussian edge blur and frame-rate-independent temporal interpolation. Small changes blend over 160 ms; larger changes respond faster to limit trails. F1 exposes edge blur, softness and temporal smoothing. All inference remains local until the guest selects a treatment and the captured photo is submitted for generation.
 
 Photo counting has a 2.5-second deadline; live counts provide the fallback. Treatment selection does not require the live and captured counts to match. The optional neon silhouette samples the same smoothed mask at two expanded radii to produce a hot-pink tube and soft halo; F1 controls its colour, strength and width.
+
+The swipe cue uses Google's Pose Landmarker Lite model, float16 release 1.
+[Model and documentation](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker).

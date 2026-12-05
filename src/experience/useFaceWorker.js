@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 // Keep each model in its worker for the camera session. Only the live scene
 // needs new frames, and a frame from a previous phase must never trigger capture.
-export function useFaceWorker(videoRef, cameraLive, active, filename, {draw, onFaces, onError}) {
+export function useFaceWorker(videoRef, cameraLive, active, filename, {draw, onFaces, onError, interval = 125}) {
   const handlers = useRef(null);
   handlers.current = {draw, onFaces, onError};
   const phase = useRef({active, version:0});
@@ -33,7 +33,7 @@ export function useFaceWorker(videoRef, cameraLive, active, filename, {draw, onF
     const fail = () => { if (!closed) { stop(); handlers.current.onError(); } };
     worker.onmessage = ({data}) => {
       if (closed) return;
-      if (data.type === "ready") { timer = setInterval(tick,125); void tick(); }
+      if (data.type === "ready") { timer = setInterval(tick,interval); void tick(); }
       if (data.type === "error") fail();
       if (data.type === "faces") {
         if (pending === phase.current.version && phase.current.active) handlers.current.onFaces(data);
@@ -43,5 +43,5 @@ export function useFaceWorker(videoRef, cameraLive, active, filename, {draw, onF
     worker.onerror = fail;
     worker.postMessage({type:"init"});
     return stop;
-  }, [videoRef, cameraLive, filename]);
+  }, [videoRef, cameraLive, filename, interval]);
 }

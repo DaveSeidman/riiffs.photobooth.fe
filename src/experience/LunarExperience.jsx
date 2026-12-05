@@ -7,6 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useBoothControls } from "./useBoothControls.js";
 import GlassTransition from "./GlassTransition.jsx";
 import BoothPrompt from "./BoothPrompt.jsx";
+import { useArmSweep } from "./useArmSweep.js";
 import CapturedPrint from "./CapturedPrint.jsx";
 import GenerationScreen from "./GenerationScreen.jsx";
 import { preloadFragranceDisplays } from "./FragranceBottle.jsx";
@@ -106,6 +107,11 @@ export default function LunarExperience() {
   const captureBusy = useRef(false), autoCountdown = useRef(0);
   const gate = useRef(createSmileGate());
   const smile = useSmileVision(camera.videoRef, camera.status === "Live camera", !previewing && !photo && !controls.visible);
+  const waveRequest = useRef(0);
+  const canSwipe = !photo && phase === "welcome" && !controls.visible && controls.previewMode === "auto" && !graphicsFailed;
+  const swipeReady = useArmSweep(camera.videoRef, camera.status === "Live camera" && !graphicsFailed, canSwipe, direction => {
+    if (!captureBusy.current) waveRequest.current = direction;
+  });
   const glassPassIndex = useRef(0);
   const [sweep,setSweep] = useState(null);
   const reset = (keepSweep = false) => {
@@ -373,8 +379,8 @@ export default function LunarExperience() {
         <video ref={camera.videoRef} autoPlay playsInline muted className="lunar-camera" />
         </div>
         {!graphicsFailed && (camera.status === "Live camera" || photo) && (
-          <PortraitGlass onScentChange={scent => {
-            if (!photo && countdown === null && !returning) setSweep({kind:"scent",scent});
+          <PortraitGlass waveRequest={waveRequest} onScentChange={(scent, direction) => {
+            if (!direction && !photo && countdown === null && !returning) setSweep({kind:"scent",scent});
           }} videoRef={camera.videoRef} facesRef={camera.facesRef} captureRef={glassCaptureRef}
             cameraLive={camera.status === "Live camera"} displays={Boolean(photo && phase !== "result")} displayPhoto={photo?.url}
             freeze={phase === "generating"} retaking={leavingChoice} onFailure={() => setGraphicsFailed(true)} onDisplaysReady={()=>setDisplaysReady(true)}
@@ -403,6 +409,7 @@ export default function LunarExperience() {
             : "Step into frame"
           } />}
       </div>}
+      {canSwipe && swipeReady && <p className="mirror-swipe-hint">Swipe to change modes</p>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
         <div className="mirror-countdown-look">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

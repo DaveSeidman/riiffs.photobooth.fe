@@ -141,7 +141,7 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
     heads:{value:Array.from({length:4},()=>new Vector4())},
   }), [source]);
   const backgroundUniforms = useMemo(() => ({
-    pulseSky:{value:null}, skyReady:{value:0}, skyUvScale:{value:[1,1]}, blushFluid:{value:null}, fluidReady:{value:0}, video:{value:source.texture}, mask:{value:null}, maskReady:{value:1}, time:{value:0}, pulseMix:{value:0},
+    pulseSky:{value:null}, skyReady:{value:0}, skyUvScale:{value:[1,1]}, blushFluid:{value:null}, fluidReady:{value:0}, video:{value:source.texture}, mask:{value:null}, maskReady:{value:1}, time:{value:0}, pulseMix:{value:0}, waveDirection:{value:0}, waveToPulse:{value:0}, visibleWidth:{value:1}, mirrorSign:{value:source.mirror ? -1 : 1},
     threshold:{value:.5}, softness:{value:.24}, outlineExtent:{value:2.4}, outlineOffset:{value:10}, clearGap:{value:24}, backgroundOpacity:{value:.75},
     maskTexel:{value:[1/384,1/288]}, screenTexel:{value:[1/720,1/1280]}, imageAspect:{value:source.width/source.height},
   }), [source]);
@@ -203,6 +203,9 @@ export default function PortraitRelighting({ source, settings, vision, facesRef,
     const targetMix = settings.autoFragranceCycle !== false && Number.isFinite(pose.current.fragranceMix)
       ? pose.current.fragranceMix : pulse ? 1 : 0;
     bg.pulseMix.value += (targetMix-bg.pulseMix.value)*(1-Math.exp(-delta*10));
+    bg.waveDirection.value = (!reducedMotion.matches && settings.autoFragranceCycle !== false) ? (pose.current.waveDirection || 0) : 0;
+    bg.waveToPulse.value = pose.current.waveToPulse ? 1 : 0;
+    bg.visibleWidth.value = view.width / width;
     pulseColour.set(settings.pulseOutlineColor ?? "#00cfff");
     u.outlineColor.value.lerp(pulseColour,bg.pulseMix.value);
     if (starfield.current && settings.fragranceBackground !== false && (bg.pulseMix.value > .001 || targetMix > 0)) {
