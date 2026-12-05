@@ -63,3 +63,7 @@ Place `blush.mp4` and `pulse.mp4` in `public/riiffs/`. The generation screen pla
 ## Review route
 
 Open `#/review` on the deployed frontend and enter the backend `REVIEW_TOKEN` access code. Compare source/result images, inspect the exact archived prompt and model settings, and save likeness, quality, bottle accuracy, issue tags, and notes. Older generations explicitly show missing prompt/input provenance. The gallery is loaded separately and does not start the camera.
+
+### Shared bottle exports and lettering
+
+The sibling `lunar-tracking` repo is the source of truth for the Pulse and Blush GLBs and the lettering treatment. After a wall bottle or lettering update, run `node scripts/sync-wall-bottles.mjs` from this frontend checkout. Use `--check` to verify the copies without writing files. The booth applies its own lighting, glass, and liquid settings for the print composition.

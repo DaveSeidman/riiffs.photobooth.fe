@@ -4,6 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Box3, MeshBasicMaterial, Raycaster, RepeatWrapping, TextureLoader, Vector3 } from "three";
 import { shadeBottleLiquid } from "./bottleLiquid.js";
+import { applyBottleLettering } from "./bottle-lettering.js";
 
 const bottleScale = .85;
 const bottleCenter = 2.04;
@@ -15,9 +16,9 @@ export default function BottleAsset({ variant, material, glassRef, surfaceDetail
   const blush = variant.startsWith("blush");
   const normalStrength = (blush ? .084 : .14) * surfaceDetail;
 
-  const { scene, glass, lettering, labels, fills, ownedFills } = useMemo(() => {
+  const { scene, glass, lettering, labels, fills, ownedGeometry } = useMemo(() => {
     const scene = original.clone(true);
-    const shells = [], parts = [], remove = [], labels = [], ownedFills = [];
+    const shells = [], parts = [], remove = [], labels = [], ownedGeometry = [];
     const fills = new Map();
     const clear = variant.endsWith("-clear");
     const lettering = new MeshBasicMaterial({
@@ -28,6 +29,9 @@ export default function BottleAsset({ variant, material, glassRef, surfaceDetail
       if (!object.isMesh) return;
       const { role } = object.userData;
       if (role === "label") {
+        const originalGeometry = object.geometry;
+        applyBottleLettering(object);
+        if (object.geometry !== originalGeometry) ownedGeometry.push(object.geometry);
         object.material = lettering;
         labels.push(object);
       }
@@ -62,7 +66,7 @@ export default function BottleAsset({ variant, material, glassRef, surfaceDetail
           geometry.computeBoundingBox();
           geometry.computeBoundingSphere();
           object.geometry = geometry;
-          ownedFills.push(geometry);
+          ownedGeometry.push(geometry);
         }
         const source = object.material;
         if (!fills.has(source)) {
@@ -110,7 +114,7 @@ export default function BottleAsset({ variant, material, glassRef, surfaceDetail
     parts.forEach(part => part.dispose());
     glass.scale(bottleScale, bottleScale, bottleScale);
     glass.translate(0, -bottleCenter * bottleScale, 0);
-    return { scene, glass, lettering, labels, fills, ownedFills };
+    return { scene, glass, lettering, labels, fills, ownedGeometry };
   }, [original, variant, blush, campaign]);
 
   useLayoutEffect(() => {
@@ -123,8 +127,8 @@ export default function BottleAsset({ variant, material, glassRef, surfaceDetail
     glass.dispose();
     lettering.dispose();
     fills.forEach(fill => fill.dispose());
-    ownedFills.forEach(geometry => geometry.dispose());
-  }, [glass, lettering, fills, ownedFills]);
+    ownedGeometry.forEach(geometry => geometry.dispose());
+  }, [glass, lettering, fills, ownedGeometry]);
 
   return (
     <>
