@@ -459,7 +459,6 @@ export default function LunarExperience() {
             : "Step into frame"
           } />}
       </div>}
-      {canWave && <p className="mirror-swipe-hint">Wave left or right to change the mood</p>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
         <div className="mirror-countdown-look">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

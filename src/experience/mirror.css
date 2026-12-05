@@ -458,11 +458,3 @@
 .mirror-error[data-preview-error="true"] {
   top: auto; bottom: max(calc(20 * var(--booth-unit, 1px)), env(safe-area-inset-bottom)); margin: 0;
 }
-
-.mirror-swipe-hint {
-  position: absolute; z-index: 11; left: 8%; right: 8%;
-  bottom: max(8%, calc(env(safe-area-inset-bottom) + 24 * var(--booth-unit, 1px)));
-  margin: 0; text-align: center; pointer-events: none;
-  color: #fff; text-shadow: 0 1px 5px #151018, 0 1px 10px #151018;
-  font: 400 calc(30 * var(--booth-unit, 1px))/1.35 "DM Sans", sans-serif;
-}
