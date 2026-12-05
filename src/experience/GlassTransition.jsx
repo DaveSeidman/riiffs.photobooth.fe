@@ -14,18 +14,13 @@ export default function GlassTransition({sequence, returning, treatment, kind, o
       <defs>
         <filter id="booth-glass-corner" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
           <feImage href={cornerMap} preserveAspectRatio="none" x="0" y="0" width="1" height="1" result="surface" />
-          <feDisplacementMap in="SourceGraphic" in2="surface" scale=".34" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="surface" scale=".42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
     </svg>
     {onMidpoint && <span className="glass-transition-midpoint" onAnimationEnd={onMidpoint} />}
     <div className="glass-transition-pane" onAnimationEnd={() => { setFinished(true); onFinish(); }}>
-      <div className="glass-transition-shell glass-transition-shell--cap">
-        <div className="glass-transition-face" />
-      </div>
-      <div className="glass-transition-shell glass-transition-shell--base">
-        <div className="glass-transition-face" />
-      </div>
+      <div className="glass-transition-face" />
     </div>
   </div>;
 }

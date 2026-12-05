@@ -9,6 +9,33 @@ const variants = ["blush", "pulse"];
 const studio = { files: `${import.meta.env.BASE_URL}environments/studio_small_03_1k.hdr` };
 const logoUrl = variant => `${import.meta.env.BASE_URL}riiffs/lunar-${variant}.svg`;
 
+function BottleContactShadow({ width, depth, bottleHeight }) {
+  return (
+    <mesh position={[0, .008, -depth * .45]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[Math.min(width * .96, bottleHeight * .82), depth * .82]} />
+      <shaderMaterial
+        transparent depthWrite={false} toneMapped={false}
+        vertexShader={`
+          varying vec2 shadowUv;
+          void main() {
+            shadowUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }
+        `}
+        fragmentShader={`
+          varying vec2 shadowUv;
+          void main() {
+            float radius = length(shadowUv * 2. - 1.);
+            float softShadow = 1. - smoothstep(.18, 1., radius);
+            float contact = 1. - smoothstep(.06, .55, radius);
+            gl_FragColor = vec4(.19, .12, .16, .25 * softShadow + .27 * contact);
+          }
+        `}
+      />
+    </mesh>
+  );
+}
+
 export function preloadFragranceDisplays() {
   useEnvironment.preload(studio);
   for (const variant of variants) {
@@ -32,7 +59,7 @@ function Pedestal({ variant, bounds, reducedMotion, buffer, glassRef }) {
   }, [svg]);
   useLayoutEffect(() => () => lettering.dispose(), [lettering]);
   useFrame((_,delta) => {
-    if (!reducedMotion) bottle.current.rotation.y += Math.min(delta,.1)*.32;
+    if (!reducedMotion) bottle.current.rotation.y += Math.min(delta,.1) * (variant === "blush" ? .28 : .34);
   }, -1);
   const { x, y, width, height, bottleHeight } = bounds;
   const depth = width * .65;
@@ -40,6 +67,7 @@ function Pedestal({ variant, bounds, reducedMotion, buffer, glassRef }) {
     <RoundedBox args={[width,height,depth]} radius={width*.018} smoothness={2} position={[0,-height/2,-depth/2]}>
       <meshPhysicalMaterial color="#f6eff2" roughness={.3} clearcoat={.45}/>
     </RoundedBox>
+    <BottleContactShadow width={width} depth={depth} bottleHeight={bottleHeight} />
     <mesh position={[0,-width*.05,.004]}>
       <boxGeometry args={[width*.87,width*.009,.008]}/>
       <meshStandardMaterial color="#fff6eb" emissive="#ffead5" emissiveIntensity={.65}/>
@@ -49,11 +77,11 @@ function Pedestal({ variant, bounds, reducedMotion, buffer, glassRef }) {
     </mesh>
     <group ref={bottle} position={[0,bottleHeight/2,-depth*.45]} scale={bottleHeight/3.45}
       rotation-y={variant === "blush" ? .16 : -.16}>
-      <BottleAsset variant={variant} glassRef={glassRef} material={<MeshTransmissionMaterial buffer={buffer} samples={6} resolution={512}
+      <BottleAsset variant={variant} glassRef={glassRef} surfaceDetail={1.2} material={<MeshTransmissionMaterial buffer={buffer} samples={6} resolution={512}
         transmission={1} thickness={.13} ior={1.32}
-        roughness={.05} chromaticAberration={.035} anisotropicBlur={.01}
+        roughness={.095} chromaticAberration={.025} anisotropicBlur={.01}
         color="#ffffff" attenuationColor="#ffffff" attenuationDistance={14.7}
-        clearcoat={1} clearcoatRoughness={.035} envMapIntensity={1.55} />}/>
+        clearcoat={.65} clearcoatRoughness={.12} envMapIntensity={1.1} />}/>
     </group>
   </group>;
 }
@@ -64,7 +92,7 @@ export default function FragranceDisplays({ photo, onReady, retaking }) {
   const elapsed = useRef(0), ready = useRef(false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const env = useEnvironment(studio);
-  const glass = useRef({});
+  const bottles = useRef({});
   const portraitPlane = useRef(null);
   const [portrait,setPortrait] = useState(null);
   const backdrop = useMemo(() => new Color("#f7eaf0"), []);
@@ -120,7 +148,11 @@ export default function FragranceDisplays({ photo, onReady, retaking }) {
     const toneMapping = gl.toneMapping;
     try {
       // Both shells sample the same lit pedestals, liquid and captured print.
-      for (const variant of variants) glass.current[variant].visible = false;
+      for (const variant of variants) {
+        const { shell, labels } = bottles.current[variant];
+        shell.visible = false;
+        labels.forEach(label => { label.visible = false; });
+      }
       if (portraitPlane.current) portraitPlane.current.visible = true;
       scene.background = backdrop;
       gl.toneMapping = NoToneMapping;
@@ -131,7 +163,11 @@ export default function FragranceDisplays({ photo, onReady, retaking }) {
       gl.toneMapping = toneMapping;
       scene.background = background;
       if (portraitPlane.current) portraitPlane.current.visible = false;
-      for (const variant of variants) glass.current[variant].visible = true;
+      for (const variant of variants) {
+        const { shell, labels } = bottles.current[variant];
+        shell.visible = true;
+        labels.forEach(label => { label.visible = true; });
+      }
     }
   });
   return <>
@@ -141,9 +177,9 @@ export default function FragranceDisplays({ photo, onReady, retaking }) {
       <meshBasicMaterial map={portrait} toneMapped={false}/>
     </mesh>}
     <hemisphereLight intensity={1.1} color="#fffafa" groundColor="#aa91a1"/>
-    <directionalLight position={[-4,6,5]} intensity={2}/>
+    <directionalLight position={[-4,6,5]} intensity={1.6}/>
     <directionalLight position={[4,2,-2]} intensity={1.2} color="#ffdded"/>
     {layout && variants.map((variant,i)=><Pedestal key={variant} variant={variant} bounds={layout.bounds[i]} reducedMotion={reducedMotion}
-      buffer={buffer.texture} glassRef={node => { glass.current[variant] = node; }}/>)}
+      buffer={buffer.texture} glassRef={(shell, labels) => { bottles.current[variant] = { shell, labels }; }}/>)}
   </>;
 }

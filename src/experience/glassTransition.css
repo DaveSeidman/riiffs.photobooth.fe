@@ -5,16 +5,16 @@
 .glass-transition[data-scent="pulse"] { --tint: 144 151 231; }
 .glass-transition-filter { position: absolute; }
 .glass-transition {
-  --pane-width: 91vw;
-  --pane-height: 134dvh;
+  --pane-width: clamp(220px, 68vw, 1180px);
+  --pane-height: 148dvh;
   --travel: calc(50vw + var(--pane-width) / 2 + 15dvh);
   --x: var(--travel); --y: 0px;
   --angle: 0deg; --roll: 11deg;
 }
 .glass-transition[data-direction="left"] { --x: calc(-1 * var(--travel)); --roll: -11deg; }
 .glass-transition:is([data-direction="down"], [data-direction="up"]) {
-  --pane-width: 83dvh;
-  --pane-height: 138vw;
+  --pane-width: clamp(200px, 58dvh, 1100px);
+  --pane-height: 148vw;
   --travel: calc(50dvh + var(--pane-width) / 2 + 15vw);
   --x: 0px; --y: var(--travel); --angle: 90deg;
 }
@@ -23,33 +23,31 @@
   position: absolute; top: 50%; left: 50%; translate: -50% -50%;
   width: var(--pane-width); height: var(--pane-height);
   transform-origin: center;
-  animation: glass-corner-pass 850ms linear both;
+  animation: glass-corner-pass 1000ms linear both;
 }
-.glass-transition[data-returning="true"] .glass-transition-pane { animation-duration: 650ms; }
-.glass-transition-shell {
-  position: absolute; left: 0; width: 100%; height: 49.5%;
-  clip-path: polygon(11% 0, 84% 0, 95% 8%, 100% 20%, 100% 79%, 95% 91%, 84% 100%, 13% 100%, 4% 91%, 0 78%, 0 22%, 4% 9%);
-}
-.glass-transition-shell--cap { top: 0; }
-.glass-transition-shell--base { bottom: 0; }
+.glass-transition[data-returning="true"] .glass-transition-pane { animation-duration: 750ms; }
 .glass-transition-face {
   position: absolute; inset: 0; overflow: hidden;
-  -webkit-backdrop-filter: blur(2px) saturate(1.2);
-  backdrop-filter: blur(2px) saturate(1.2);
+  border-radius: 48% 24% 38% 42% / 44% 20% 36% 40%;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 97%, transparent);
   background:
-    linear-gradient(180deg, #fff9, #fff1 5%, transparent 12%, transparent 89%, #fff3 96%, #fffb),
-    linear-gradient(90deg, #fff8 0%, rgb(var(--tint) / .17) 8%, #fff6 12%, transparent 17%,
-      rgb(var(--tint) / .09) 72%, #fff4 81%, #fff9 86%, rgb(var(--tint) / .24) 86.5%, #e9f8ff82 96%, #fffd);
+    linear-gradient(90deg, transparent 79%, #e47b7d22 82%, transparent 84%, #83d9fd38 89%, transparent 94%),
+    linear-gradient(96deg, transparent 2%, rgb(255 255 255 / .04) 12%, rgb(var(--tint) / .07) 46%,
+      rgb(var(--tint) / .13) 63%, rgb(93 54 67 / .14) 75%, rgb(255 236 201 / .22) 83%, rgb(187 241 249 / .22) 93%, transparent);
+  box-shadow: inset -3px 0 2px #fdfffee8, inset -20px 0 12px #f0f9ff6b, inset 1px 0 2px #fff9;
 }
 @supports (backdrop-filter: url("#booth-glass-corner")) {
-  .glass-transition-face { backdrop-filter: url("#booth-glass-corner") blur(.6px) saturate(1.18); }
+  /* A transparent highlight sweep keeps large kiosk displays off the backdrop-filter path. */
+  @media (max-width: 1600px) and (max-height: 2400px) and (max-resolution: 1.5dppx) {
+    .glass-transition-face { backdrop-filter: url("#booth-glass-corner"); }
+  }
 }
 .glass-transition-face::after {
-  content: ""; position: absolute; inset: 0;
-  clip-path: polygon(11% 0, 84% 0, 100% 20%, 86% 19%, 79% 10%, 15% 10%, 8% 21%, 0 22%);
-  background: linear-gradient(105deg, #fff3, #fff9 32%, #fff1 68%, #ffecd9a6);
+  content: ""; position: absolute; inset: -4% 7% 1% -24%;
+  border-radius: 22% 26% 33% 12% / 12% 24% 35% 12%;
+  box-shadow: inset -2px 0 2px #fff6, 4px 0 5px #ffe2af6e, 10px 0 16px rgb(var(--tint) / .20);
+  background: radial-gradient(ellipse 16% 34% at 98% 64%, #fff7e473, transparent 83%);
 }
-.glass-transition-shell--base .glass-transition-face::after { transform: rotate(180deg); }
 @keyframes glass-corner-pass {
   from { transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y))) rotate(calc(var(--angle) + var(--roll))) scaleX(.84); }
   to { transform: translate(var(--x), var(--y)) rotate(calc(var(--angle) - var(--roll))) scaleX(1.06); }
@@ -58,8 +56,8 @@
   .glass-transition { display: none; }
 }
 
-.glass-transition[data-kind^="scent-"] .glass-transition-pane { animation-duration: 1050ms; }
-.glass-transition[data-kind="restart"] { --sweep-time: 850ms; }
+.glass-transition[data-kind^="scent-"] .glass-transition-pane { animation-duration: 1200ms; }
+.glass-transition[data-kind="restart"] { --sweep-time: 1000ms; }
 .glass-transition[data-kind="restart"] .glass-transition-pane { animation-duration: var(--sweep-time); }
 .glass-transition-midpoint {
   position: absolute; width: 0; height: 0;

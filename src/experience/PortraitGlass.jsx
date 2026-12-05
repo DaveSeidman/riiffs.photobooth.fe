@@ -35,6 +35,14 @@ export default function PortraitGlass({
 }) {
   const motionInfo = useRef({rear:0,focusDistance:8});
   const [source, setSource] = useState(null);
+  const [displayDpr, setDisplayDpr] = useState(1);
+  useEffect(() => {
+    if (!displays) return;
+    const update = () => setDisplayDpr(Math.min(1, 2560 / Math.max(window.innerWidth, window.innerHeight)));
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [displays]);
   const vision = useSelfieVision(videoRef, cameraLive && (settings.segmentation ?? true), settings, visible);
   useEffect(() => {
     const video = videoRef.current;
@@ -56,7 +64,7 @@ export default function PortraitGlass({
         <Canvas
           frameloop={freeze ? "demand" : visible || displays ? "always" : "never"}
           camera={{ position: [0, 0, 8], fov: 38 }}
-          dpr={displays ? 2 : [1, 1.75]}
+          dpr={displays ? displayDpr : [1, 1.75]}
           gl={{
             antialias: false,
             preserveDrawingBuffer: true,

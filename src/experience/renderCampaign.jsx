@@ -82,7 +82,7 @@ function ProductFrame({patch,photo,treatment,done,fail}) {
     <directionalLight position={[treatment==="pulse"?3:-3,4,5]} intensity={1.5}/>
     <directionalLight position={[treatment==="pulse"?-3:3,2,-2]} intensity={.6}/>
     <group ref={product} scale={productView.height/3.45*.86} rotation={[.045,.2,0]}>
-      <BottleAsset variant={treatment} studio material={<MeshTransmissionMaterial
+      <BottleAsset variant={treatment} material={<MeshTransmissionMaterial
         backside samples={6} resolution={1024} backsideResolution={512}
         transmission={1} thickness={.22} backsideThickness={.3} ior={1.46}
         backsideEnvMapIntensity={.45}

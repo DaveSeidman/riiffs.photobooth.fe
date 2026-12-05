@@ -1,115 +1,109 @@
-import { useEffect, useMemo } from "react";
+import { cloneElement, useEffect, useLayoutEffect, useMemo } from "react";
+import { useLoader } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Box3, Color, MeshBasicMaterial, Vector3 } from "three";
+import { Box3, MeshBasicMaterial, Raycaster, RepeatWrapping, TextureLoader, Vector3 } from "three";
+import { shadeBottleLiquid } from "./bottleLiquid.js";
 
-export default function BottleAsset({ variant, material, glassRef, studio=false }) {
-  const { scene: original } = useGLTF(
-    `${import.meta.env.BASE_URL}models/lunar-${variant}.glb`,
-  );
-  const { scene, glass, lettering, studioMaterials } = useMemo(() => {
-    const scene = original.clone(true),
-      parts = [],
-      remove = [];
-    const lettering = new MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
-    const studioMaterials = new Map();
+const bottleScale = .85;
+const bottleCenter = 2.04;
+
+export default function BottleAsset({ variant, material, glassRef, surfaceDetail = 1 }) {
+  const base = import.meta.env.BASE_URL;
+  const { scene: original } = useGLTF(`${base}models/lunar-${variant}.glb`);
+  const normalMap = useLoader(TextureLoader, `${base}textures/bottle-glass-normal.png`);
+  const blush = variant.startsWith("blush");
+  const normalStrength = (blush ? .084 : .14) * surfaceDetail;
+
+  const { scene, glass, lettering, labels, fills } = useMemo(() => {
+    const scene = original.clone(true);
+    const shells = [], parts = [], remove = [], labels = [];
+    const fills = new Map();
+    const clear = variant.endsWith("-clear");
+    const lettering = new MeshBasicMaterial({
+      color: "#ffffff", toneMapped: false, transparent: true, depthWrite: false,
+    });
     scene.updateMatrixWorld(true);
-    scene.traverse((object) => {
-      if (object.isMesh && object.userData.role === "label")
+    scene.traverse(object => {
+      if (!object.isMesh) return;
+      const { role } = object.userData;
+      if (role === "label") {
         object.material = lettering;
-      if(studio && object.isMesh && ["liquid","shimmer"].includes(object.userData.role)) {
-        // Uniform radial scaling retains the lathed vessel's symmetry while
-        // restoring the clear margin visible in the product photographs.
-        const radius=variant==="blush"?.86:.92;
-        object.scale.x*=radius;object.scale.z*=radius;
+        labels.push(object);
       }
-      if (studio && object.isMesh && object.userData.role === "liquid") {
-        const originalMaterial=object.material;
-        if(!studioMaterials.has(originalMaterial)) {
-          const liquid=originalMaterial.clone();
-          liquid.roughness=.18;
-          liquid.clearcoat=.8;
-          liquid.clearcoatRoughness=.16;
-          liquid.transmission=.22;
-          liquid.thickness=.45;
-          liquid.envMapIntensity=1.15;
-          liquid.emissive.set("white");
-          liquid.emissiveMap=liquid.map;
-          liquid.emissiveIntensity=.07;
-          // The photography shows a softly pearlescent suspension, with fine
-          // champagne flecks. Keep this surface treatment inside the product;
-          // the clear shell continues to use real scene refraction.
-          liquid.onBeforeCompile=shader=>{
-            shader.uniforms.pearlColour={value:new Color(variant==="blush"?"#f2a29b":"#b5cdff")};
-            shader.uniforms.pearlStrength={value:variant==="blush"?.18:.025};
-            shader.vertexShader=shader.vertexShader
-              .replace("#include <common>","#include <common>\nvarying vec3 bottleSurface;")
-              .replace("#include <begin_vertex>","#include <begin_vertex>\nbottleSurface=position;");
-            shader.fragmentShader=shader.fragmentShader
-              .replace("#include <common>",`#include <common>
-                varying vec3 bottleSurface;
-                uniform vec3 pearlColour;
-                uniform float pearlStrength;
-                float bottleFleck(vec3 p) {
-                  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
-                  return fract((p.x+p.y)*p.z);
-                }`)
-              .replace("#include <map_fragment>",`#include <map_fragment>
-                diffuseColor.rgb=mix(diffuseColor.rgb,pearlColour,pearlStrength);
-                float fleck=step(.99,bottleFleck(floor(bottleSurface*100.)));
-                diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.68,.43),fleck*.75);`);
-          };
-          liquid.customProgramCacheKey=()=>`lunar-studio-pearl-${variant}`;
-          studioMaterials.set(originalMaterial,liquid);
+      if (role === "liquid" && !clear) {
+        const source = object.material;
+        if (!fills.has(source)) {
+          const fill = source.clone();
+          // The shell bends the already-rendered pigmented liquid.
+          fill.transmission = 0;
+          fill.transparent = false;
+          fill.opacity = 1;
+          fill.depthWrite = true;
+          shadeBottleLiquid(fill, blush);
+          fills.set(source, fill);
         }
-        object.material=studioMaterials.get(originalMaterial);
+        object.material = fills.get(source);
       }
-      if (
-        !object.isMesh ||
-        !(
-          object.userData.role === "glass" ||
-          (variant.endsWith("-clear") && object.userData.role === "liquid")
-        )
-      )
-        return;
+      if (role !== "glass" && !(clear && role === "liquid")) return;
+      remove.push(object);
+      if (/neck.?seat/i.test(object.name)) return;
+      if (role === "glass") shells.push({ mesh: object, box: new Box3().setFromObject(object) });
       const geometry = object.geometry.index
         ? object.geometry.toNonIndexed()
         : object.geometry.clone();
       geometry.applyMatrix4(object.matrixWorld);
-      for (const key of Object.keys(geometry.attributes))
-        if (!["position", "normal"].includes(key))
-          geometry.deleteAttribute(key);
+      for (const key of Object.keys(geometry.attributes)) {
+        if (!["position", "normal", "uv"].includes(key)) geometry.deleteAttribute(key);
+      }
       parts.push(geometry);
-      remove.push(object);
     });
-    remove.forEach((object) => object.removeFromParent());
+
+    shells.sort((a, b) => a.box.min.y - b.box.min.y);
+    const [body] = shells;
+    if (body) {
+      const ray = new Raycaster(new Vector3(0, 0, body.box.max.z + .1), new Vector3(0, 0, -1));
+      const position = new Vector3();
+      for (const label of labels) {
+        label.getWorldPosition(position);
+        ray.ray.origin.x = position.x;
+        ray.ray.origin.y = position.y;
+        const surface = ray.intersectObject(body.mesh)[0];
+        position.z = (surface?.point.z ?? body.box.max.z) + .005;
+        label.position.copy(label.parent.worldToLocal(position));
+      }
+    }
+    remove.forEach(object => object.removeFromParent());
     const glass = mergeGeometries(parts, false);
-    parts.forEach((part) => part.dispose());
-    // Some exports retained the old, shallow label depth after the glass was
-    // made square. Keep the printed lettering just outside the front surface.
-    glass.computeBoundingBox();
-    const front = glass.boundingBox.max.z + .005;
-    scene.traverse(object => {
-      if(!object.isMesh || object.userData.role!=="label") return;
-      const label = new Box3().setFromObject(object);
-      const position = object.getWorldPosition(new Vector3());
-      position.z += front-label.min.z;
-      object.position.copy(object.parent.worldToLocal(position));
-      object.updateMatrixWorld(true);
-    });
-    glass.scale(0.85, 0.85, 0.85);
-    glass.translate(0, -2.04 * 0.85, 0);
-    return { scene, glass, lettering, studioMaterials };
-  }, [original, variant, studio]);
+    parts.forEach(part => part.dispose());
+    glass.scale(bottleScale, bottleScale, bottleScale);
+    glass.translate(0, -bottleCenter * bottleScale, 0);
+    return { scene, glass, lettering, labels, fills };
+  }, [original, variant, blush]);
+
+  useLayoutEffect(() => {
+    // Match the glTF UV origin on the merged transmission mesh.
+    normalMap.flipY = false;
+    normalMap.wrapS = normalMap.wrapT = RepeatWrapping;
+    normalMap.needsUpdate = true;
+  }, [normalMap]);
   useEffect(() => () => {
     glass.dispose();
     lettering.dispose();
-    studioMaterials.forEach(material=>material.dispose());
-  }, [glass, lettering, studioMaterials]);
+    fills.forEach(fill => fill.dispose());
+  }, [glass, lettering, fills]);
+
   return (
     <>
-      <primitive object={scene} scale={0.85} position={[0, -2.04 * 0.85, 0]} />
-      <mesh ref={glassRef} geometry={glass}>{material}</mesh>
+      <primitive object={scene} scale={bottleScale} position={[0, -bottleCenter * bottleScale, 0]} />
+      <mesh ref={node => glassRef?.(node, labels)} geometry={glass}>
+        {cloneElement(material, {
+          normalMap,
+          normalScale: [normalStrength, normalStrength],
+          clearcoatNormalMap: normalMap,
+          clearcoatNormalScale: [normalStrength * 1.4, normalStrength * 1.4],
+        })}
+      </mesh>
     </>
   );
 }
