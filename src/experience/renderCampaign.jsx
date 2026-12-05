@@ -17,7 +17,7 @@ class RenderBoundary extends Component {
 }
 const compositionWidth = 1200;
 const compositionHeight = 1800;
-const productCameraPosition = [1.2, .9, 32];
+const productCameraPosition = [2.7, 2.7, 32];
 
 function ProductFrame({patch,photo,treatment,bottle,done,fail}) {
   const [texture,environment] = useLoader(TextureLoader,[patch,photo]);
@@ -102,14 +102,14 @@ function ProductFrame({patch,photo,treatment,bottle,done,fail}) {
       <meshBasicMaterial map={texture} toneMapped={false}/>
     </mesh>
     <CameraEnvironment source={{texture:environment,mirror:false}}
-      settings={{cameraEnvironment:true,stillEnvironment:true,cameraEnvironmentStrength:.4,environmentResolution:256,productSoftboxes:true}} />
+      settings={{cameraEnvironment:true,stillEnvironment:true,cameraEnvironmentStrength:treatment==="blush"?1.8:.4,environmentResolution:256,productSoftboxes:true}} />
     <ambientLight intensity={.3}/>
     <directionalLight position={[treatment==="pulse"?3:-3,4,5]} intensity={1.5}/>
     <directionalLight position={[treatment==="pulse"?-3:3,2,-2]} intensity={.6}/>
     <group ref={product} position={productView.position} scale={productView.height/3.45*.86}>
-      <BottleAsset variant={treatment} material={<MeshTransmissionMaterial
+      <BottleAsset variant={treatment} campaign material={<MeshTransmissionMaterial
         backside samples={6} resolution={1024} backsideResolution={512}
-        transmission={.92} thickness={.22} backsideThickness={.3} ior={1.46}
+        transmission={.92} thickness={.16} backsideThickness={.16 * (.3 / .22)} ior={1.46}
         backsideEnvMapIntensity={.45}
         roughness={.015} chromaticAberration={.012} anisotropicBlur={.003}
         color="#ffffff" attenuationDistance={15}

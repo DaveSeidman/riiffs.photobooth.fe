@@ -1,4 +1,4 @@
-export function shadeBottleLiquid(material, blush) {
+export function shadeBottleLiquid(material, blush, campaign = false) {
   if (blush) {
     material.roughness = .07;
     material.clearcoat = .045;
@@ -43,6 +43,9 @@ export function shadeBottleLiquid(material, blush) {
       float angle = 1. - abs(dot(normal, normalize(vViewPosition)));
       vec3 tint = mix(vec3(1.19, .56, .32), vec3(.76, .42, 1.23), pearlescence);
       outgoingLight += diffuseColor.rgb * tint * (.21 + .25 * angle * angle);
+      ${campaign ? `// Warm coral across the fill, with a raspberry undertone at grazing angles.
+      outgoingLight *= mix(vec3(1.25, 2.1, .53), vec3(1.12, 1.4, .69), angle);
+      outgoingLight += vec3(.038, .013, .007) * (1. - angle);` : ""}
       // Suspended flecks collect in loose patches, with finer dust between them.
       float fleckDensity = .5 + .5 * sin(p.y * 8. + p.x * 5. + sin(p.z * 7.));
       vec2 dust = bottleFleck(p * 44., .205, .48 + .42 * fleckDensity);
@@ -60,5 +63,5 @@ export function shadeBottleLiquid(material, blush) {
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => blush ? 'blush-liquid-flecks-v3' : 'pulse-liquid-flecks';
+  material.customProgramCacheKey = () => blush ? (campaign ? 'blush-campaign-coral' : 'blush-liquid-flecks-v3') : 'pulse-liquid-flecks';
 }
