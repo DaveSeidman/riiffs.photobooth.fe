@@ -236,7 +236,10 @@ export const dustFragment = `
     vec2 uv=vec2(dot(p,vDirection),dot(p,vec2(-vDirection.y,vDirection.x)));
     uv.y*=1.+vSpeed;
     float r=length(uv)*2.;
-    float alpha=exp(-r*r*3.)*(1.-smoothstep(.7,1.,r));
+    float soft=exp(-r*r*3.);
+    float core=exp(-r*r*11.);
+    float focus=smoothstep(.2,.85,vSeed);
+    float alpha=mix(soft,soft*.65+core*.58,focus)*(1.-smoothstep(.7,1.,r));
     gl_FragColor=vec4(uColor,alpha*vFade*(.7+vSeed*.25));
   }
 `;

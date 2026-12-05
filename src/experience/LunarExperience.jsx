@@ -252,8 +252,8 @@ export default function LunarExperience() {
       setPhase("result");
     } catch (e) {
       if (id === epoch.current) {
-        setError(e.message);
-        setPhase("capture");
+        console.error("Portrait could not be completed", e);
+        reset();
       }
     } finally {
       if (id === epoch.current) request.current = null;
@@ -470,7 +470,7 @@ export default function LunarExperience() {
         })()}
         <button onClick={startOver} disabled={leavingResult}>Start Over</button>
       </div>}
-      {(error || previewPairError || (!previewing && camera.error)) && <p className="mirror-error" data-preview-error={Boolean(previewPairError)} role="alert">{error || previewPairError || camera.error}{previewPairError && <> · <a href="#/review">Portrait Review</a></>}</p>}
+      {controls.visible && (error || previewPairError || (!previewing && camera.error)) && <p className="mirror-error" data-preview-error={Boolean(previewPairError)} role="alert">{error || previewPairError || camera.error}{previewPairError && <> · <a href="#/review">Portrait Review</a></>}</p>}
     </main>
     {phase === "result" && result?.photoId && !leavingResult && <TakeawayFlashes key={result.photoId} photoId={result.photoId}/>}
     </>

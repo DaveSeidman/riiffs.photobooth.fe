@@ -1,6 +1,6 @@
 {
   "name": "@lunar/frontend",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Theme-ready React kiosk and mobile takeaway for the Lunar AI photobooth.",
   "type": "module",

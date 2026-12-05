@@ -17,23 +17,27 @@ class RenderBoundary extends Component {
 }
 const compositionWidth = 1200;
 const compositionHeight = 1800;
+const productCameraPosition = [1.2, .9, 32];
 
 function ProductFrame({patch,photo,treatment,bottle,done,fail}) {
   const [texture,environment] = useLoader(TextureLoader,[patch,photo]);
   texture.colorSpace = environment.colorSpace = SRGBColorSpace;
   const {gl,scene,camera,setFrameloop} = useThree();
-  // Crop a camera centered on the whole print. The bottle stays upright while
-  // its position below and left of the lens reveals a little top and right side.
+  const [lensX,lensY,lensZ] = productCameraPosition;
+  const unitsPerPixelAt = z => 2 * (lensZ - z) * Math.tan(camera.fov * Math.PI / 360) / compositionHeight;
+  // Recenter the crop at the bottle's original screen position after moving the lens.
   useLayoutEffect(() => {
-    camera.setViewOffset(compositionWidth,compositionHeight,bottle.x,bottle.y,bottle.width,bottle.height);
+    const unitsPerPixel = unitsPerPixelAt(0);
+    camera.setViewOffset(compositionWidth,compositionHeight,
+      bottle.x-lensX/unitsPerPixel,bottle.y+lensY/unitsPerPixel,bottle.width,bottle.height);
     return () => camera.clearViewOffset();
   }, [camera,bottle]);
   const patchAt = z => {
-    const unitsPerPixel = 2 * (camera.position.z - z) * Math.tan(camera.fov * Math.PI / 360) / compositionHeight;
+    const unitsPerPixel = unitsPerPixelAt(z);
     return {
       position: [
-        (bottle.x + bottle.width / 2 - compositionWidth / 2) * unitsPerPixel,
-        (compositionHeight / 2 - bottle.y - bottle.height / 2) * unitsPerPixel,
+        (bottle.x + bottle.width / 2 - compositionWidth / 2) * unitsPerPixel + lensX*z/lensZ,
+        (compositionHeight / 2 - bottle.y - bottle.height / 2) * unitsPerPixel + lensY*z/lensZ,
         z,
       ],
       width: bottle.width * unitsPerPixel,
@@ -235,7 +239,7 @@ async function composeCampaign(output,treatment,signal) {
       if (signal?.aborted) { abort(); return; }
       timeout = setTimeout(()=>reject(new Error("The glass render timed out. Please try again.")),30000);
       root.render(<RenderBoundary fail={reject}>
-        <Canvas camera={{position:[0,0,32],fov:14,near:.1,far:50}}
+        <Canvas camera={{position:productCameraPosition,rotation:[0,0,0],fov:14,near:.1,far:50}}
           dpr={2} gl={{antialias:true,preserveDrawingBuffer:true,alpha:true}}>
           <Suspense fallback={null}><ProductFrame patch={patchUrl} photo={photoUrl} treatment={treatment} bottle={bottle}
             done={resolve} fail={reject}/></Suspense>
