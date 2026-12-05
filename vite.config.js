@@ -24,6 +24,7 @@ function buildRevision() {
 export default defineConfig(({ command }) => ({
   plugins: [react()],
   define: {
+    __BOOTH_VERSION__: JSON.stringify(version),
     __BOOTH_BUILD_VERSION__: JSON.stringify(
       `v${version}${command === "serve" ? "-dev" : ""}+${buildRevision()}`,
     ),

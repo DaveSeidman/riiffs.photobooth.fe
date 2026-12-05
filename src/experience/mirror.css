@@ -49,6 +49,29 @@
 .mirror-stage .lunar-reveal-portrait { object-fit: contain; }
 .mirror-prompt { position: absolute; z-index: 10; top: 12%; left: 8%; right: 8%; text-align: center; font-size: clamp(calc(24 * var(--booth-unit, 1px)), 4.5vw, calc(48 * var(--booth-unit, 1px))); text-shadow: 0 2px calc(20 * var(--booth-unit, 1px)) #000, 0 1px 4px #000; pointer-events: none; }
 .mirror-prompt button { pointer-events: auto; }
+.mirror-prompt-stack { display: inline-grid; }
+.mirror-prompt-stack > span { grid-area: 1 / 1; }
+.mirror-prompt-in { animation: mirror-prompt-enter 340ms ease-out both; }
+.mirror-prompt-out { animation: mirror-prompt-exit 220ms ease-in both; }
+@keyframes mirror-prompt-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mirror-prompt-exit {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(-4px); }
+}
+.mirror-release-version {
+  position: absolute; z-index: 20; pointer-events: none;
+  left: max(calc(12 * var(--booth-unit, 1px)), env(safe-area-inset-left));
+  bottom: max(calc(10 * var(--booth-unit, 1px)), env(safe-area-inset-bottom));
+  color: #fff; text-shadow: 0 1px 3px #151018, 0 0 4px #151018;
+  font: 500 calc(11 * var(--booth-unit, 1px))/1.2 ui-monospace, monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror-prompt-in { animation: none; }
+  .mirror-prompt-out { display: none; }
+}
 .lunar-mirror :where(button:not(.lunar-treatment):not(.mirror-shutter)) { border: 1px solid #ffffff55; border-radius: calc(30 * var(--booth-unit, 1px)); background: #110b1bd9; color: #fff; padding: calc(12 * var(--booth-unit, 1px)) calc(22 * var(--booth-unit, 1px)); font-size: calc(16 * var(--booth-unit, 1px)); }
 .lunar-mirror .mirror-shutter {
   --shutter-size: calc(120 * var(--booth-unit, 1px));

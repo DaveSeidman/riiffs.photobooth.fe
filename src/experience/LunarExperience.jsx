@@ -6,6 +6,7 @@ import { Leva } from "leva";
 import { QRCodeSVG } from "qrcode.react";
 import { useBoothControls } from "./useBoothControls.js";
 import GlassTransition from "./GlassTransition.jsx";
+import BoothPrompt from "./BoothPrompt.jsx";
 import CapturedPrint from "./CapturedPrint.jsx";
 import GenerationScreen from "./GenerationScreen.jsx";
 import { preloadFragranceDisplays } from "./FragranceBottle.jsx";
@@ -354,6 +355,7 @@ export default function LunarExperience() {
         <Leva fill hidden={!controls.visible} collapsed={false} titleBar={{title:"Lunar / Booth controls",drag:false}} />
       </aside>
     <main className={`lunar-experience lunar-mirror phase-${phase}${leavingResult ? " is-leaving-result" : ""}${leavingChoice ? " is-leaving-choice" : ""}`} data-treatment={treatment}>
+      <span className="mirror-release-version">v{__BOOTH_VERSION__}</span>
       {!controls.visible && !isFullscreen && <button className="mirror-fullscreen-button" onClick={enterFullscreen}>Fullscreen</button>}
       {transition && <GlassTransition key={transition} sequence={glassPassIndex} returning={returning || transition === "restart"} treatment={transition === "restart" || transition.startsWith("scent-") ? sweep.scent : treatment}
         kind={transition} onMidpoint={transition === "restart" ? () => reset(true) : undefined}
@@ -392,12 +394,14 @@ export default function LunarExperience() {
       </div>
       {!photo && phase !== "generating" && countdown === null && <div className="mirror-prompt" role="status" aria-live="polite">
         {camera.status === "Camera unavailable" ? <button onClick={camera.start}>Enable camera</button>
-          : camera.status !== "Live camera" ? "Connecting…"
-          : camera.uploading || analyzing || cue === "capturing" ? "One moment…"
-          : smile.sample.status === "unavailable" ? "Tap to take a photo"
-          : cue === "smile" ? "Everyone, smile"
-          : cue === "settling" ? "Stay together"
-          : "Step into frame"}
+          : <BoothPrompt immediate={camera.uploading || analyzing || cue === "capturing"} text={
+            camera.status !== "Live camera" ? "Connecting…"
+            : camera.uploading || analyzing || cue === "capturing" ? "One moment…"
+            : smile.sample.status === "unavailable" ? "Tap to take a photo"
+            : cue === "smile" ? "Everyone, smile"
+            : cue === "settling" ? "Stay together"
+            : "Step into frame"
+          } />}
       </div>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
         <div className="mirror-countdown-look">

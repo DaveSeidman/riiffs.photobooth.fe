@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useRef } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { MeshTransmissionMaterial } from "@react-three/drei";
@@ -15,12 +15,33 @@ class RenderBoundary extends Component {
   componentDidCatch(error) { this.props.fail(error); }
   render() { return this.state.failed ? null : this.props.children; }
 }
-function ProductFrame({patch,photo,treatment,done,fail}) {
+const compositionWidth = 1200;
+const compositionHeight = 1800;
+
+function ProductFrame({patch,photo,treatment,bottle,done,fail}) {
   const [texture,environment] = useLoader(TextureLoader,[patch,photo]);
   texture.colorSpace = environment.colorSpace = SRGBColorSpace;
-  const {gl,scene,camera,viewport,setFrameloop} = useThree();
-  const productView = viewport.getCurrentViewport(camera,[0,0,0]);
-  const backdropView = viewport.getCurrentViewport(camera,[0,0,-1]);
+  const {gl,scene,camera,setFrameloop} = useThree();
+  // Crop a camera centered on the whole print. The bottle stays upright while
+  // its position below and left of the lens reveals a little top and right side.
+  useLayoutEffect(() => {
+    camera.setViewOffset(compositionWidth,compositionHeight,bottle.x,bottle.y,bottle.width,bottle.height);
+    return () => camera.clearViewOffset();
+  }, [camera,bottle]);
+  const patchAt = z => {
+    const unitsPerPixel = 2 * (camera.position.z - z) * Math.tan(camera.fov * Math.PI / 360) / compositionHeight;
+    return {
+      position: [
+        (bottle.x + bottle.width / 2 - compositionWidth / 2) * unitsPerPixel,
+        (compositionHeight / 2 - bottle.y - bottle.height / 2) * unitsPerPixel,
+        z,
+      ],
+      width: bottle.width * unitsPerPixel,
+      height: bottle.height * unitsPerPixel,
+    };
+  };
+  const productView = patchAt(0);
+  const backdropView = patchAt(-1);
   const backdrop = useRef();
   const product = useRef();
   const frames = useRef(0);
@@ -72,7 +93,7 @@ function ProductFrame({patch,photo,treatment,done,fail}) {
     });
   });
   return <>
-    <mesh ref={backdrop} position={[0,0,-1]}>
+    <mesh ref={backdrop} position={backdropView.position}>
       <planeGeometry args={[backdropView.width,backdropView.height]}/>
       <meshBasicMaterial map={texture} toneMapped={false}/>
     </mesh>
@@ -81,10 +102,10 @@ function ProductFrame({patch,photo,treatment,done,fail}) {
     <ambientLight intensity={.3}/>
     <directionalLight position={[treatment==="pulse"?3:-3,4,5]} intensity={1.5}/>
     <directionalLight position={[treatment==="pulse"?-3:3,2,-2]} intensity={.6}/>
-    <group ref={product} scale={productView.height/3.45*.86} rotation={[.045,.2,0]}>
+    <group ref={product} position={productView.position} scale={productView.height/3.45*.86}>
       <BottleAsset variant={treatment} material={<MeshTransmissionMaterial
         backside samples={6} resolution={1024} backsideResolution={512}
-        transmission={1} thickness={.22} backsideThickness={.3} ior={1.46}
+        transmission={.92} thickness={.22} backsideThickness={.3} ior={1.46}
         backsideEnvMapIntensity={.45}
         roughness={.015} chromaticAberration={.012} anisotropicBlur={.003}
         color="#ffffff" attenuationDistance={15}
@@ -214,9 +235,9 @@ async function composeCampaign(output,treatment,signal) {
       if (signal?.aborted) { abort(); return; }
       timeout = setTimeout(()=>reject(new Error("The glass render timed out. Please try again.")),30000);
       root.render(<RenderBoundary fail={reject}>
-        <Canvas camera={{position:[0,0,8],fov:32,near:.1,far:50}}
+        <Canvas camera={{position:[0,0,32],fov:14,near:.1,far:50}}
           dpr={2} gl={{antialias:true,preserveDrawingBuffer:true,alpha:true}}>
-          <Suspense fallback={null}><ProductFrame patch={patchUrl} photo={photoUrl} treatment={treatment}
+          <Suspense fallback={null}><ProductFrame patch={patchUrl} photo={photoUrl} treatment={treatment} bottle={bottle}
             done={resolve} fail={reject}/></Suspense>
         </Canvas>
       </RenderBoundary>);

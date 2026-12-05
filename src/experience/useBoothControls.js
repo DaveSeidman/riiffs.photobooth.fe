@@ -9,7 +9,6 @@ const boothSettings = {
   fragranceBackground: true,
   backgroundStyle: "bottle",
   backgroundGap: 24,
-  pulseBackgroundOpacity: .995,
   backgroundOpacity: .75,
   backgroundSpeed: 1,
   segmentation: true,
