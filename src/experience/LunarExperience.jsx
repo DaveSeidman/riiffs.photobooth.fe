@@ -107,10 +107,10 @@ export default function LunarExperience() {
   const captureBusy = useRef(false), autoCountdown = useRef(0);
   const gate = useRef(createSmileGate());
   const smile = useSmileVision(camera.videoRef, camera.status === "Live camera", !previewing && !photo && !controls.visible);
-  const waveRequest = useRef(0);
+  const waveRequest = useRef(null);
   const canSwipe = !photo && phase === "welcome" && !controls.visible && controls.previewMode === "auto" && !graphicsFailed;
-  const swipeReady = useArmSweep(camera.videoRef, camera.status === "Live camera" && !graphicsFailed, canSwipe, direction => {
-    if (!captureBusy.current) waveRequest.current = direction;
+  const swipeReady = useArmSweep(camera.videoRef, camera.status === "Live camera" && !graphicsFailed, canSwipe, wave => {
+    if (!captureBusy.current) waveRequest.current = wave;
   });
   const glassPassIndex = useRef(0);
   const [sweep,setSweep] = useState(null);

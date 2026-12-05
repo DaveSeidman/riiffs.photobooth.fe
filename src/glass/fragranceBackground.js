@@ -16,6 +16,7 @@ export const fragranceBackgroundFragment = `
   uniform float time;
   uniform float pulseMix;
   uniform float waveDirection;
+  uniform float waveTilt;
   uniform float waveToPulse;
   uniform float visibleWidth;
   uniform float mirrorSign;
@@ -55,6 +56,7 @@ export const fragranceBackgroundFragment = `
       if (abs(waveDirection) > .5 && pulseMix > .001 && pulseMix < .999) {
         float x = clamp(.5 + (vUv.x - .5) * mirrorSign / visibleWidth, 0., 1.);
         if (waveDirection < 0.) x = 1. - x;
+        x = clamp(x + waveTilt * (.5 - vUv.y), 0., 1.);
         float progress = mix(1. - pulseMix, pulseMix, waveToPulse);
         float edge = mix(-.17, 1.17, progress);
         float revealed = 1. - smoothstep(edge - .16, edge + .16, x);

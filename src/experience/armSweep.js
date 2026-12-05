@@ -28,7 +28,11 @@ export function createArmSweepDetector() {
         if (!hasMiddle) continue;
         history = [];
         cooldownUntil = time + 1600;
-        return direction;
+        const verticalTravel = arm.y - first.y;
+        const tilt = Math.abs(verticalTravel) < .025
+          ? .065 * direction
+          : Math.sign(verticalTravel) * Math.min(.14, Math.abs(verticalTravel) * 1.3);
+        return {direction, tilt};
       }
     }
     return 0;

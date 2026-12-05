@@ -26,8 +26,8 @@ export function useArmSweep(videoRef, cameraLive, active, onSweep) {
     },
     onFaces({arms,timestamp}) {
       setReady(true);
-      const direction = detect.current?.(arms, timestamp);
-      if (direction) onSweep(direction);
+      const sweep = detect.current?.(arms, timestamp);
+      if (sweep) onSweep(sweep);
     },
     onError() { setReady(false); },
   });

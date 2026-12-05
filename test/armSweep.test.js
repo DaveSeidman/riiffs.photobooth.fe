@@ -10,7 +10,7 @@ test('a broad tracked sweep reports its direction but walking and landmark jumps
     const detect = createArmSweepDetector();
     assert.equal(detect([arm(.5-direction*.16)], 0), 0);
     assert.equal(detect([arm(.5)], 160), 0);
-    assert.equal(detect([arm(.5+direction*.16)], 320), direction);
+    assert.deepEqual(detect([arm(.5+direction*.16)], 320), {direction, tilt:.065*direction});
     assert.equal(detect([arm(.5-direction*.16)], 480), 0);
   }
   const jump = createArmSweepDetector();
@@ -23,15 +23,20 @@ test('a broad tracked sweep reports its direction but walking and landmark jumps
 });
 
 test('a wave starts the opposite mode immediately and resets the automatic deadline', () => {
-  const cycle = createFragranceCycle('pulse');
-  advanceFragranceCycle(cycle, 5, {rear:0});
-  advanceFragranceCycle(cycle, 0, {rear:0,waveDirection:-1});
-  assert.equal(cycle.to, 'blush');
-  assert.equal(cycle.waveDirection, -1);
-  advanceFragranceCycle(cycle, 1.05);
-  assert.equal(cycle.current, 'blush');
-  assert.equal(cycle.elapsed, 0);
-  advanceFragranceCycle(cycle, 30, {rear:1});
-  assert.equal(cycle.to, 'pulse');
-  assert.equal(cycle.waveDirection, 0);
+  for (const [from, to] of [['pulse', 'blush'], ['blush', 'pulse']]) {
+    for (const waveDirection of [-1, 1]) {
+      const cycle = createFragranceCycle(from);
+      advanceFragranceCycle(cycle, 5, {rear:0});
+      advanceFragranceCycle(cycle, 0, {rear:0,waveDirection,waveTilt:.1});
+      assert.equal(cycle.to, to);
+      assert.equal(cycle.waveDirection, waveDirection);
+      assert.equal(cycle.waveTilt, .1);
+      advanceFragranceCycle(cycle, .82);
+      assert.equal(cycle.current, to);
+      assert.equal(cycle.elapsed, 0);
+      advanceFragranceCycle(cycle, 30, {rear:1});
+      assert.equal(cycle.to, from);
+      assert.equal(cycle.waveDirection, 0);
+    }
+  }
 });

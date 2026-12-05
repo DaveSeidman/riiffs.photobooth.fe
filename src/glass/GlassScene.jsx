@@ -195,17 +195,18 @@ function Glass({ onScentChange, settings, recede = false, pose, source, facesRef
     );
     pose.current.quaternion.copy(mesh.current.quaternion);
     const wasSwapping = cycle.current.swapping;
-    const waveDirection = waveRequest?.current || 0;
-    if (waveRequest) waveRequest.current = 0;
+    const wave = waveRequest?.current;
+    if (waveRequest) waveRequest.current = null;
     const state=advanceFragranceCycle(cycle.current,settings.spinning ? Math.min(delta,.1) : 0,{
       rear:showFloatingBottle && settings.headOrbit ? tracking.rear : 1, paused:recede || document.hidden,
-      waveDirection,
+      waveDirection:wave?.direction, waveTilt:wave?.tilt,
       enabled:settings.autoFragranceCycle !== false && settings.model !== "Octagon",
       interval:settings.fragranceCycleSeconds ?? 30,
     });
     if (!wasSwapping && state.swapping) onScentChange?.(state.to, state.waveDirection);
     pose.current.fragranceMix=fragranceMix(state);
     pose.current.waveDirection=state.waveDirection;
+    pose.current.waveTilt=state.waveTilt;
     pose.current.waveToPulse=state.to === "pulse";
     for(const variant of ["blush","pulse"]) {
       const bottle=bottles.current[variant]; if(!bottle) continue;
