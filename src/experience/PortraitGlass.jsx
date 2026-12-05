@@ -35,10 +35,14 @@ export default function PortraitGlass({
 }) {
   const motionInfo = useRef({rear:0,focusDistance:8});
   const [source, setSource] = useState(null);
-  const [displayDpr, setDisplayDpr] = useState(1);
+  const getDpr = () => {
+    const longestEdge = Math.max(window.innerWidth, window.innerHeight);
+    const cap = displays ? 2304 : 2880;
+    return Math.min(window.devicePixelRatio || 1, displays ? 1 : 1.25, cap / longestEdge);
+  };
+  const [renderDpr, setRenderDpr] = useState(getDpr);
   useEffect(() => {
-    if (!displays) return;
-    const update = () => setDisplayDpr(Math.min(1, 2560 / Math.max(window.innerWidth, window.innerHeight)));
+    const update = () => setRenderDpr(getDpr());
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -64,7 +68,7 @@ export default function PortraitGlass({
         <Canvas
           frameloop={freeze ? "demand" : visible || displays ? "always" : "never"}
           camera={{ position: [0, 0, 8], fov: 38 }}
-          dpr={displays ? displayDpr : [1, 1.75]}
+          dpr={renderDpr}
           gl={{
             antialias: false,
             preserveDrawingBuffer: true,
