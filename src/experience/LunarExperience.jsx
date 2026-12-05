@@ -167,7 +167,7 @@ export default function LunarExperience() {
       sound.play().catch(() => {});
     }
     countdownTimer.current = setInterval(async () => {
-      if (autoCountdown.current && (document.hidden || performance.now() - smile.latest.current.timestamp > 900 || smile.latest.current.scores.length !== autoCountdown.current)) {
+      if (automatic && document.hidden) {
         sound?.pause();
         clearInterval(countdownTimer.current);
         setCountdown(null); setBottleDocked(false); captureBusy.current = false; autoCountdown.current = 0;
@@ -362,10 +362,9 @@ export default function LunarExperience() {
         <div className="mirror-brand-riiffs">
           <img src={`${import.meta.env.BASE_URL}riiffs/riiffs-full-logo-${choosingFragrance || (phase === "result" && treatment === "blush") ? "dark" : "white"}.png`} alt="RiiFFS Parfums" />
         </div>
-        <div className="mirror-brand-lunar">
-          <span className="mirror-lunar-wordmark"><i aria-hidden="true" />LUNAR</span>
-          {phase !== "result" && <span className="mirror-brand-tagline">Another World. Another You.</span>}
-        </div>
+        {phase !== "result" && <div className="mirror-brand-lunar">
+          <span className="mirror-brand-tagline">Scent from another world</span>
+        </div>}
       </div>
       <div className="mirror-stage">
         <div className={`mirror-live-layer${photo ? " is-away" : ""}`}>

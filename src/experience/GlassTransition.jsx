@@ -20,7 +20,12 @@ export default function GlassTransition({sequence, returning, treatment, kind, o
     </svg>
     {onMidpoint && <span className="glass-transition-midpoint" onAnimationEnd={onMidpoint} />}
     <div className="glass-transition-pane" onAnimationEnd={() => { setFinished(true); onFinish(); }}>
-      <div className="glass-transition-face" />
+      <div className="glass-transition-shell glass-transition-shell--cap">
+        <div className="glass-transition-face" />
+      </div>
+      <div className="glass-transition-shell glass-transition-shell--base">
+        <div className="glass-transition-face" />
+      </div>
     </div>
   </div>;
 }

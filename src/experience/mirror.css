@@ -208,12 +208,13 @@
 }
 .mirror-countdown-look svg {
   width: clamp(24px, 5vmin, calc(42 * var(--booth-unit, 1px)));
+  display: block; height: auto; aspect-ratio: 1;
   filter: drop-shadow(0 2px 6px #171122);
-  animation: mirror-look-up 1.8s cubic-bezier(.15, .65, .3, 1) both;
+  animation: mirror-look-up 2.6s cubic-bezier(.35, .15, .65, 1) 350ms both;
 }
 @keyframes mirror-look-up {
   from { transform: translateY(0); }
-  to { transform: translateY(-55dvh); }
+  to { transform: translateY(var(--look-up-travel, -45dvh)); }
 }
 .mirror-countdown-dial::before {
   content: ""; position: absolute; inset: -3px;
@@ -250,7 +251,8 @@
 @media (prefers-reduced-motion: reduce) {
   .lunar-experience .mirror-choice .lunar-treatment-choices:not(:has(.fragrance-bottle[data-ready="false"])) .fragrance-button,
   .mirror-choice:not(:has(.fragrance-bottle[data-ready="false"])) .mirror-choice-controls,
-  .mirror-countdown-dial::before, .mirror-countdown-number, .mirror-countdown-look svg { animation: none; }
+  .mirror-countdown-dial::before, .mirror-countdown-number { animation: none; }
+  .mirror-countdown-look svg { --look-up-travel: -1.5vmin; }
   .lunar-experience .mirror-choice button.fragrance-button { transform: none; }
   .mirror-shutter-flash { display: none; }
 }
@@ -335,8 +337,6 @@
 .mirror-brand-riiffs { left: max(calc(28 * var(--booth-unit, 1px)), env(safe-area-inset-left)); align-items: center; width: clamp(calc(84 * var(--booth-unit, 1px)), 13vw, calc(148 * var(--booth-unit, 1px))); }
 .mirror-brand-riiffs img { display: block; width: 100%; height: auto; filter: drop-shadow(0 1px 2px #0009); }
 .mirror-brand-lunar { right: max(calc(28 * var(--booth-unit, 1px)), env(safe-area-inset-right)); align-items: flex-end; }
-.mirror-lunar-wordmark { display: flex; align-items: center; gap: calc(10 * var(--booth-unit, 1px)); font-size: clamp(calc(18 * var(--booth-unit, 1px)), 2.8vw, calc(30 * var(--booth-unit, 1px))); font-weight: 400; letter-spacing: .2em; }
-.mirror-lunar-wordmark i { display: inline-block; width: .65em; height: .65em; border: 1px solid currentColor; border-radius: 50%; background: linear-gradient(115deg, #fff 48%, transparent 49%); }
 .mirror-brand-tagline { font-family: Georgia, serif; font-style: italic; font-size: clamp(calc(9 * var(--booth-unit, 1px)), 1.2vw, calc(13 * var(--booth-unit, 1px))); letter-spacing: .02em; }
 @media (max-width: 640px) {
   .mirror-brand-riiffs, .mirror-brand-lunar { top: max(calc(18 * var(--booth-unit, 1px)), env(safe-area-inset-top)); }
@@ -386,7 +386,6 @@
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding { color: #201820; opacity: 1; }
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-branding > div { text-shadow: none; }
 .lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-brand-riiffs img { filter: none; }
-.lunar-mirror:is(.phase-capture:has(.mirror-choice), .phase-result[data-treatment="blush"]) .mirror-lunar-wordmark i { background: linear-gradient(115deg, currentColor 48%, transparent 49%); }
 
 @media (prefers-reduced-motion: no-preference) {
   .generation-progress span {
