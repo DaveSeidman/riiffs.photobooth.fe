@@ -42,7 +42,7 @@ export function useMotionSweep(videoRef, facesRef, active, onSweep) {
       for (const dy of [-.08, .06]) {
         for (const dx of [-.18, -.075, .075, .18]) {
           const flow = trackPoint(prior, current, width, height, (center + dx) * width, (shoulder + dy) * height, pyramid);
-          if (flow.confidence > .16 && Math.abs(flow.x) > 2 && Math.abs(flow.x) > 1.4 * Math.abs(flow.y)) vectors.push(flow);
+          if (flow.confidence > .13 && Math.abs(flow.x) > 1.4 && Math.abs(flow.x) > 1.25 * Math.abs(flow.y)) vectors.push(flow);
         }
       }
       const left = vectors.filter(flow => flow.x < 0);
@@ -61,7 +61,7 @@ export function useMotionSweep(videoRef, facesRef, active, onSweep) {
       direction = nextDirection;
       streak++;
       travel += Math.abs(speed);
-      if (streak < 3 || travel < 10) return;
+      if (streak < 3 || travel < 7) return;
       cooldown = performance.now() + 1800;
       streak = 0;
       callback.current({direction, tilt: .065 * direction});

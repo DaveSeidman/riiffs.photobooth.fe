@@ -349,7 +349,7 @@ export default function LunarExperience() {
       const present = groupPresence.current(hasGroup, now);
       const video = camera.videoRef.current;
       const ratio = video ? (video.clientWidth / video.clientHeight) / (video.videoWidth / video.videoHeight) : 1;
-      const target = hasGroup ? groupFramingMix(faces, ratio) : .5;
+      const target = hasGroup ? groupFramingMix(faces, ratio) : 0;
       // Hold the widest framing until the group leaves so edge detections
       // cannot cause the camera to repeatedly zoom in and out.
       setFramingMix(previous => present ? Math.max(previous, target) : 0);
