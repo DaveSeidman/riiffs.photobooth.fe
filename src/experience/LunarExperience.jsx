@@ -129,6 +129,32 @@ export default function LunarExperience() {
   const captureBusy = useRef(false), autoCountdown = useRef(0);
   const gate = useRef(createSmileGate());
   const smile = useSmileVision(camera.videoRef, camera.status === "Live camera", !previewing && !photo && !controls.visible, wideFraming);
+  const [guestPresent,setGuestPresent] = useState(false);
+  const [introducingScene,setIntroducingScene] = useState(true);
+  const showingCamera = !photo && !previewing && phase !== "generating" && phase !== "result";
+  const seesGuest = camera.detected > 0 || (smile.sample.status === "ready" && smile.sample.scores.length > 0);
+  useEffect(() => {
+    if (!showingCamera || camera.status !== "Live camera") {
+      setGuestPresent(false);
+      return;
+    }
+    if (seesGuest) {
+      setGuestPresent(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setGuestPresent(false), 1900);
+    return () => clearTimeout(timer);
+  }, [showingCamera, camera.status, seesGuest]);
+  useEffect(() => {
+    if (!guestPresent) {
+      setIntroducingScene(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setIntroducingScene(false), 1400);
+    return () => clearTimeout(timer);
+  }, [guestPresent]);
+  const showAttractTitle = showingCamera && camera.status === "Live camera";
+  const dockAttractTitle = guestPresent || countdown !== null || analyzing || camera.uploading || cue === "capturing";
   const waveRequest = useRef(null);
   const canWave = !photo && phase === "welcome" && camera.status === "Live camera" && !controls.visible && controls.previewMode === "auto" && !graphicsFailed;
   useMotionSweep(camera.videoRef, camera.facesRef, canWave, wave => {
@@ -448,11 +474,18 @@ export default function LunarExperience() {
           </PortraitReveal>
         </>}
       </div>
-      {!photo && phase !== "generating" && countdown === null && <div className="mirror-prompt" role="status" aria-live="polite">
+      {showAttractTitle && <div className="mirror-attract-title" data-docked={dockAttractTitle}>
+        <h1>Lunar Photobooth</h1>
+        <p aria-hidden={dockAttractTitle}>Another World. Another You.</p>
+      </div>}
+      {!photo && phase !== "generating" && countdown === null &&
+        (!showAttractTitle || dockAttractTitle || smile.sample.status === "unavailable") &&
+        <div className="mirror-prompt" data-attract-guide={showAttractTitle && dockAttractTitle} role="status" aria-live="polite">
         {camera.status === "Camera unavailable" ? <button onClick={camera.start}>Enable camera</button>
-          : <BoothPrompt immediate={camera.uploading || analyzing || cue === "capturing"} text={
+          : <BoothPrompt key={dockAttractTitle ? "engaged" : "idle"} immediate={camera.uploading || analyzing || cue === "capturing"} text={
             camera.status !== "Live camera" ? "Connecting…"
             : camera.uploading || analyzing || cue === "capturing" ? "One moment…"
+            : introducingScene ? "Step into the scene"
             : smile.sample.status === "unavailable" ? "Tap to take a photo"
             : cue === "smile" ? "Everyone, smile"
             : cue === "settling" ? "Stay together"
