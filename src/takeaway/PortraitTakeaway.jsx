@@ -6,7 +6,7 @@ import './portraitTakeaway.css';
 import {useTakeawayFlash} from './useTakeawayFlash.js';
 
 export default function PortraitTakeaway({photoId}) {
-  const [portrait,setPortrait]=useState(null),[error,setError]=useState('');
+  const [portrait,setPortrait]=useState(null),[canRetry,setCanRetry]=useState(false);
   const [waiting,setWaiting]=useState(false),[retry,setRetry]=useState(0);
   const [sharing,setSharing]=useState(false),[message,setMessage]=useState('');
   const tap=useRef(null);
@@ -24,7 +24,7 @@ export default function PortraitTakeaway({photoId}) {
     return()=>{document.title=previous;};
   },[]);
   useEffect(()=>{
-    setPortrait(null);setError('');setMessage('');setWaiting(false);
+    setPortrait(null);setCanRetry(false);setMessage('');setWaiting(false);
     if(!photoId)return;
     if(visit.current!==photoId){
       visit.current=photoId;loaded.current=null;track("takeaway_view",{photoId});
@@ -46,7 +46,12 @@ export default function PortraitTakeaway({photoId}) {
         setPortrait({url:objectUrl,file:new File([blob],data.filename,{type:blob.type||'image/jpeg'})});
         if(loaded.current!==photoId){loaded.current=photoId;track("portrait_loaded",{photoId});}
         setWaiting(false);
-      }catch(error){if(!controller.signal.aborted){setWaiting(false);setError(error instanceof TypeError||error instanceof SyntaxError?'Your portrait could not be loaded. Please try again.':error.message);}}
+      }catch(error){
+        if(!controller.signal.aborted){
+          console.warn('Takeaway portrait could not be loaded',error);
+          setWaiting(false);setCanRetry(true);
+        }
+      }
     };
     void load();
     return()=>{controller.abort();clearTimeout(timer);if(objectUrl)URL.revokeObjectURL(objectUrl);};
@@ -68,15 +73,15 @@ export default function PortraitTakeaway({photoId}) {
       }else if(navigator.clipboard?.writeText){
         await navigator.clipboard.writeText(location.href);track('link_copied',{photoId});setMessage('Photo link copied.');
       }else setMessage('Copy this page’s address to share your portrait.');
-    }catch(error){track(error.name==='AbortError'?'share_cancelled':'share_error',{photoId});if(error.name!=='AbortError')setMessage('Sharing is unavailable. Use Download photo to save your portrait.');}
+    }catch(error){track(error.name==='AbortError'?'share_cancelled':'share_error',{photoId});if(error.name!=='AbortError')setMessage('Use Download photo to save your portrait.');}
     finally{setSharing(false);}
   };
   return <main className="portrait-takeaway" onPointerDownCapture={event=>{
     if(event.isPrimary&&event.button===0)tap.current={x:event.clientX,y:event.clientY,time:performance.now()};
   }} onPointerUpCapture={phoneTap} onPointerCancelCapture={()=>{tap.current=null;}}>
     <h1 className="portrait-takeaway-heading"><span>Another World,</span>{' '}<em>Another You</em></h1>
-    {!photoId?<p role="alert">Scan the QR code on the booth to open your portrait.</p>:
-      error?<div className="portrait-takeaway-status"><p role="alert">{error}</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:
+    {!photoId?<p>Scan the QR code on the booth to open your portrait.</p>:
+      canRetry?<div className="portrait-takeaway-status"><button onClick={()=>setRetry(value=>value+1)}>Reload portrait</button></div>:
       !portrait?<p role="status">{waiting?'Finishing your portrait…':'Loading your portrait…'}</p>:<>
         <img className="portrait-takeaway-photo" src={portrait.url} alt="Your Lunar fragrance portrait"/>
         <p className="portrait-takeaway-caption">Download or share your photo below.</p>

@@ -489,7 +489,7 @@ export default function LunarExperience() {
             : smile.sample.status === "unavailable" ? "Tap to take a photo"
             : cue === "smile" ? "Everyone, smile"
             : cue === "settling" ? "Stay together"
-            : "Step into frame"
+            : "Step into the scene"
           } />}
       </div>}
       {countdown !== null && <div className="lunar-countdown mirror-countdown" data-final={countdown === 1} role="status" aria-live="assertive">
