@@ -121,7 +121,7 @@ export default function ReviewGallery() {
   const approved=records.filter(r=>r.verdict==='approved').length,rejected=records.filter(r=>r.verdict==='rejected').length;
   return <main className="review-page">
     <header className="review-header"><div><span>RiiFFS / LUNAR</span><h1>{clientSheet?"Before & after":"Portrait review"}</h1></div>{!clientSheet&&<a href={import.meta.env.BASE_URL}>Back to booth</a>}</header>
-    {!loaded?<form className="review-login" onSubmit={e=>{e.preventDefault();void load(draft);}}><label>Review access code<input type="password" autoComplete="current-password" value={draft} onChange={e=>setDraft(e.target.value)} required/></label><button disabled={loading}>{clientSheet?"Open contact sheet":"Open reviews"}</button><p role="alert">{error}</p></form>:clientSheet?<ClientContactSheet records={records} token={token}/>:<>
+    {!loaded?<form className="review-login" onSubmit={e=>{e.preventDefault();void load(draft);}}><label>Review access code<input type="password" autoComplete="current-password" value={draft} onChange={e=>setDraft(e.target.value)} required/></label><button disabled={loading}>{clientSheet?"Open contact sheet":"Open reviews"}</button><p role="alert">{error}</p></form>:clientSheet?<ClientContactSheet records={records} token={token} onSaved={onSaved}/>:<>
       <nav className="review-view-switch" aria-label="Review view">
         <a href="#/review/before-after">Before &amp; after</a>
         <a href="#/review/contact-sheet" aria-current={sheet?'page':undefined}>Contact sheet</a>

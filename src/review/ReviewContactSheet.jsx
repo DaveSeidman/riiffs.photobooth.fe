@@ -112,31 +112,124 @@ function ClientPortrait({record,token,kind,label}) {
   </figure>;
 }
 
-export function ClientContactSheet({records,token}) {
+const feedbackLabels={
+  'people-added':'People added',
+  'people-missing':'People missing',
+  'likeness-changed':'Likeness changed',
+  'visual-artifact':'Visual artifact',
+  other:'Other',
+};
+const eventDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+const displayDay=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'});
+function captureDay(record) {
+  const parts=eventDay.formatToParts(new Date(record.createdAt||Number(record.id.split('-')[0])));
+  return ['year','month','day'].map(type=>parts.find(part=>part.type===type).value).join('-');
+}
+const didFail=record=>['failed','composition_failed','interrupted'].includes(record.status);
+
+function ClientFeedback({record,token,onSaved}) {
+  const [issues,setIssues]=useState([]),[notes,setNotes]=useState('');
+  const [saving,setSaving]=useState(false),[message,setMessage]=useState('');
+  const submissionId=useRef(null);
+  const feedback=record.feedback??[];
+  async function submit(event) {
+    event.preventDefault();
+    if(saving)return;
+    setSaving(true);setMessage('');
+    submissionId.current??=crypto.randomUUID();
+    try {
+      const response=await api(`/${record.id}/feedback`,token,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({submissionId:submissionId.current,issues,notes}),
+      });
+      onSaved(await response.json());
+      submissionId.current=null;setIssues([]);setNotes('');setMessage('Feedback saved.');
+    } catch(error) {setMessage(error.message);}
+    finally {setSaving(false);}
+  }
+  return <details className="review-client-feedback">
+    <summary>{feedback.length?`Feedback · ${feedback.length} ${feedback.length===1?'report':'reports'}`:'Report an issue'}</summary>
+    {feedback.length>0&&<ul>{feedback.map(item=><li key={item.submissionId}>
+      {item.issues.map(issue=>feedbackLabels[issue]).join(', ')}
+      {item.notes&&<p>{item.notes}</p>}
+    </li>)}</ul>}
+    <form onSubmit={submit}>
+      <fieldset disabled={saving}>
+        <legend>What changed unexpectedly?</legend>
+        {Object.entries(feedbackLabels).map(([value,label])=><label key={value}>
+          <input type="checkbox" checked={issues.includes(value)} onChange={event=>{
+            const checked=event.target.checked;
+            submissionId.current=null;
+            setIssues(current=>checked?[...current,value]:current.filter(issue=>issue!==value));
+          }}/>{label}
+        </label>)}
+        <label className="review-feedback-notes">What did you notice?
+          <textarea rows={2} maxLength={1000} value={notes} onChange={event=>{
+            submissionId.current=null;setNotes(event.target.value);
+          }} placeholder="For example, the person on the left was missing."/>
+        </label>
+        <button disabled={(!issues.length||issues.includes('other'))&&!notes.trim()}>Save feedback</button>
+      </fieldset>
+      <p role="status">{message}</p>
+    </form>
+  </details>;
+}
+
+export function ClientContactSheet({records,token,onSaved}) {
   const [requestedPage,setPage]=useState(1);
-  const finished=records.filter(record=>record.status==='completed' && !record.compositionPending && (!record.legacy || record.hasSource));
+  const [selectedDay,setDay]=useState('latest');
+  const [outcome,setOutcome]=useState('finished');
+  const available=records.filter(record=>
+    (record.status==='completed'&&!record.compositionPending&&(!record.legacy||record.hasSource))||didFail(record));
+  const days=[...new Set(available.map(captureDay))].sort().reverse();
+  const day=selectedDay==='latest'?days[0]:selectedDay;
+  const session=available.filter(record=>day==='all'||captureDay(record)===day);
+  const failed=session.filter(didFail);
+  const finished=session.filter(record=>!didFail(record));
+  const visible=outcome==='failed'?failed:outcome==='reported'?session.filter(record=>record.feedback?.length):finished;
+  const issueCounts=Object.entries(feedbackLabels).map(([issue,label])=>[
+    label,session.filter(record=>record.feedback?.some(item=>item.issues.includes(issue))).length,
+  ]).filter(([,count])=>count);
   const pageSize=12;
-  const pages=Math.max(1,Math.ceil(finished.length/pageSize));
+  const pages=Math.max(1,Math.ceil(visible.length/pageSize));
   const page=Math.min(requestedPage,pages);
   const start=(page-1)*pageSize;
   return <section aria-label="Before and after contact sheet">
+    <div className="review-client-controls">
+      <label>Session date <select value={day||'all'} onChange={event=>{setDay(event.target.value);setPage(1);}}>
+        {days.map(value=><option key={value} value={value}>{displayDay.format(new Date(value+'T00:00:00Z'))}</option>)}
+        <option value="all">All dates</option>
+      </select></label>
+      <label>Show <select value={outcome} onChange={event=>{setOutcome(event.target.value);setPage(1);}}>
+        <option value="finished">Finished portraits ({finished.length})</option>
+        <option value="failed">Unfinished attempts ({failed.length})</option>
+        <option value="reported">With feedback ({session.filter(record=>record.feedback?.length).length})</option>
+      </select></label>
+    </div>
+    {issueCounts.length>0&&<p className="review-client-issue-counts">{issueCounts.map(([label,count])=>`${label} ${count}`).join(' · ')}</p>}
     {pages>1&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
       <button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
-      <span aria-live="polite">Page {page} of {pages} · {finished.length} portraits</span>
+      <span aria-live="polite">Page {page} of {pages} · {visible.length} records</span>
       <button disabled={page===pages} onClick={()=>setPage(page+1)}>Next</button>
     </nav>}
     <div className="review-client-grid">
-      {finished.slice(start,start+pageSize).map(record=><article key={record.id} className="review-client-card">
+      {visible.slice(start,start+pageSize).map(record=><article key={record.id} className="review-client-card">
         <div className="review-client-pair">
           <ClientPortrait record={record} token={token} kind="input" label="Before"/>
-          <ClientPortrait record={record} token={token} kind={record.compositionVersion?'composition':'output'} label="After"/>
+          {didFail(record)?<figure><div className="review-client-placeholder">{{
+            failed:'Generation did not finish',
+            composition_failed:'Final artwork did not finish',
+            interrupted:'Session interrupted',
+          }[record.status]}</div><figcaption>After</figcaption></figure>:
+            <ClientPortrait record={record} token={token} kind={record.compositionVersion?'composition':'output'} label="After"/>}
         </div>
         <div className="review-client-caption">
           <strong>{record.styleLabel||'Lunar portrait'}</strong>
-          <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString()}</time>
+          <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString(undefined,{timeZone:'America/New_York'})} ET</time>
         </div>
+        <ClientFeedback record={record} token={token} onSaved={onSaved}/>
       </article>)}
-      {!finished.length&&<p>No finished before-and-after pairs are available.</p>}
+      {!visible.length&&<p>No matching portraits for this date.</p>}
     </div>
   </section>;
 }
