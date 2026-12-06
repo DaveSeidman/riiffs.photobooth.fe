@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {reviewRequest as api, reviewTokenKey, savedReviewToken} from './reviewApi.js';
-import ReviewContactSheet from './ReviewContactSheet.jsx';
+import ReviewContactSheet, {ClientContactSheet} from './ReviewContactSheet.jsx';
 import './review.css';
 const emptyRating={likeness:'',bottle:'',quality:0,issues:[],notes:''};
 const issueLabels={'face-shape':'Face shape',eyes:'Eyes',nose:'Nose',lips:'Lips',age:'Age',skin:'Skin texture',hair:'Hair','missing-person':'Missing person'};
 const likenessLabels={'clearly-me':'Everyone recognizable','mostly-me':'Some likeness drift','not-me':'One or more unrecognizable'};
 const reviewIdFromHash = () => location.hash.match(/^#\/review\/(\d{13}-[a-f0-9]{6})$/)?.[1] || '';
 const isContactSheet = () => location.hash === '#/review/contact-sheet';
+const isClientSheet = () => location.hash === "#/review/before-after";
 function ReviewImage({id,kind,token,label}) {
   const [url,setUrl]=useState(''),[error,setError]=useState('');
   useEffect(()=>{
@@ -58,6 +59,7 @@ export default function ReviewGallery() {
   const [token,setToken]=useState(savedReviewToken),[draft,setDraft]=useState('');
   const [records,setRecords]=useState([]),[selected,setSelected]=useState(''),[filter,setFilter]=useState('all'),[error,setError]=useState(''),[loading,setLoading]=useState(false),[loaded,setLoaded]=useState(false);
   const [sheet,setSheet]=useState(isContactSheet),[imageKind,setImageKind]=useState('composition');
+  const [clientSheet,setClientSheet]=useState(isClientSheet);
   const pending=useRef(null);
   const revision=useRef(null);
   const load=async (value,background=false)=>{
@@ -106,7 +108,7 @@ export default function ReviewGallery() {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange', refresh);};
   },[loaded,token]);
   useEffect(()=>{
-    const sync=()=>{setSelected(reviewIdFromHash());setSheet(isContactSheet());};
+    const sync=()=>{setSelected(reviewIdFromHash());setSheet(isContactSheet());setClientSheet(isClientSheet());};
     window.addEventListener('hashchange',sync);
     return()=>window.removeEventListener('hashchange',sync);
   },[]);
@@ -118,9 +120,10 @@ export default function ReviewGallery() {
   const onSaved=updated=>{cancelLoad();setLoading(false);setRecords(list=>list.map(r=>r.id===updated.id?updated:r));};
   const approved=records.filter(r=>r.verdict==='approved').length,rejected=records.filter(r=>r.verdict==='rejected').length;
   return <main className="review-page">
-    <header className="review-header"><div><span>RiiFFS / LUNAR</span><h1>Portrait review</h1></div><a href={import.meta.env.BASE_URL}>Back to booth</a></header>
-    {!loaded?<form className="review-login" onSubmit={e=>{e.preventDefault();void load(draft);}}><label>Review access code<input type="password" autoComplete="current-password" value={draft} onChange={e=>setDraft(e.target.value)} required/></label><button disabled={loading}>Open reviews</button><p role="alert">{error}</p></form>:<>
+    <header className="review-header"><div><span>RiiFFS / LUNAR</span><h1>{clientSheet?"Before & after":"Portrait review"}</h1></div>{!clientSheet&&<a href={import.meta.env.BASE_URL}>Back to booth</a>}</header>
+    {!loaded?<form className="review-login" onSubmit={e=>{e.preventDefault();void load(draft);}}><label>Review access code<input type="password" autoComplete="current-password" value={draft} onChange={e=>setDraft(e.target.value)} required/></label><button disabled={loading}>{clientSheet?"Open contact sheet":"Open reviews"}</button><p role="alert">{error}</p></form>:clientSheet?<ClientContactSheet records={records} token={token}/>:<>
       <nav className="review-view-switch" aria-label="Review view">
+        <a href="#/review/before-after">Before &amp; after</a>
         <a href="#/review/contact-sheet" aria-current={sheet?'page':undefined}>Contact sheet</a>
         <a href={selected?`#/review/${selected}`:'#/review'} aria-current={!sheet?'page':undefined}>Detailed review</a>
       </nav>

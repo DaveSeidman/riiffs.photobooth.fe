@@ -3,9 +3,24 @@ import {reviewRequest as api} from './reviewApi.js';
 
 const verdictLabel={approved:'✅ Approved',rejected:'❌ Rejected'};
 
+function useThumbnail(record,token,kind,nearby=true) {
+  const [url,setUrl]=useState(''),[imageError,setImageError]=useState('');
+  useEffect(()=>{
+    if(!nearby)return;
+    const controller=new AbortController();let objectUrl;
+    setUrl('');setImageError('');
+    api(`/${record.id}/assets/${kind}?thumbnail=1`,token,{signal:controller.signal})
+      .then(response=>response.blob()).then(blob=>{
+        if(controller.signal.aborted)return;
+        objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);
+      }).catch(error=>{if(!controller.signal.aborted)setImageError(error.message);});
+    return()=>{controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};
+  },[nearby,record.id,record.status,record.compositionPending,kind,token]);
+  return {url,imageError};
+}
+
 function ContactCard({record,token,kind,onSaved}) {
-  const [nearby,setNearby]=useState(false),[url,setUrl]=useState('');
-  const [imageError,setImageError]=useState(''),[error,setError]=useState('');
+  const [nearby,setNearby]=useState(false),[error,setError]=useState('');
   const [intent,setIntent]=useState(null),[saving,setSaving]=useState(false);
   const card=useRef(null),timer=useRef(null),sequence=useRef(0),queue=useRef(Promise.resolve());
   const saveRef=useRef(null);
@@ -20,17 +35,7 @@ function ContactCard({record,token,kind,onSaved}) {
     observer.observe(card.current);
     return()=>observer.disconnect();
   },[]);
-  useEffect(()=>{
-    if(!nearby)return;
-    const controller=new AbortController();let objectUrl;
-    setUrl('');setImageError('');
-    api(`/${record.id}/assets/${actualKind}?thumbnail=1`,token,{signal:controller.signal})
-      .then(response=>response.blob()).then(blob=>{
-        if(controller.signal.aborted)return;
-        objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);
-      }).catch(error=>{if(!controller.signal.aborted)setImageError(error.message);});
-    return()=>{controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};
-  },[nearby,record.id,record.status,record.compositionPending,actualKind,token]);
+  const {url,imageError}=useThumbnail(record,token,actualKind,nearby);
 
   const persist=value=>{
     clearTimeout(timer.current);timer.current=null;
@@ -96,4 +101,42 @@ export default function ReviewContactSheet({records,token,kind,onSaved}) {
     {records.map(record=><ContactCard key={record.id} record={record} token={token} kind={kind} onSaved={onSaved}/>)}
     {!records.length && <p>No generations match this filter.</p>}
   </div>;
+}
+
+function ClientPortrait({record,token,kind,label}) {
+  const {url,imageError}=useThumbnail(record,token,kind);
+  return <figure>
+    {url?<img src={url} alt={label} decoding="async"/>:
+      <div className="review-client-placeholder">{imageError?'Photo unavailable':'Loading photo…'}</div>}
+    <figcaption>{label}</figcaption>
+  </figure>;
+}
+
+export function ClientContactSheet({records,token}) {
+  const [requestedPage,setPage]=useState(1);
+  const finished=records.filter(record=>record.status==='completed' && !record.compositionPending && (!record.legacy || record.hasSource));
+  const pageSize=12;
+  const pages=Math.max(1,Math.ceil(finished.length/pageSize));
+  const page=Math.min(requestedPage,pages);
+  const start=(page-1)*pageSize;
+  return <section aria-label="Before and after contact sheet">
+    {pages>1&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
+      <button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
+      <span aria-live="polite">Page {page} of {pages} · {finished.length} portraits</span>
+      <button disabled={page===pages} onClick={()=>setPage(page+1)}>Next</button>
+    </nav>}
+    <div className="review-client-grid">
+      {finished.slice(start,start+pageSize).map(record=><article key={record.id} className="review-client-card">
+        <div className="review-client-pair">
+          <ClientPortrait record={record} token={token} kind="input" label="Before"/>
+          <ClientPortrait record={record} token={token} kind={record.compositionVersion?'composition':'output'} label="After"/>
+        </div>
+        <div className="review-client-caption">
+          <strong>{record.styleLabel||'Lunar portrait'}</strong>
+          <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString()}</time>
+        </div>
+      </article>)}
+      {!finished.length&&<p>No finished before-and-after pairs are available.</p>}
+    </div>
+  </section>;
 }
