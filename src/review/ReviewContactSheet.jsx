@@ -177,6 +177,11 @@ function ClientFeedback({record,token,onSaved}) {
 
 export function ClientContactSheet({records,token,onSaved}) {
   const [requestedPage,setPage]=useState(1);
+  const controls=useRef(null);
+  const changePage=page=>{
+    setPage(page);
+    controls.current?.scrollIntoView({block:"start"});
+  };
   const [selectedDay,setDay]=useState('latest');
   const [outcome,setOutcome]=useState('finished');
   const available=records.filter(record=>
@@ -195,7 +200,7 @@ export function ClientContactSheet({records,token,onSaved}) {
   const page=Math.min(requestedPage,pages);
   const start=(page-1)*pageSize;
   return <section aria-label="Before and after contact sheet">
-    <div className="review-client-controls">
+    <div className="review-client-controls" ref={controls}>
       <label>Session date <select value={day||'all'} onChange={event=>{setDay(event.target.value);setPage(1);}}>
         {days.map(value=><option key={value} value={value}>{displayDay.format(new Date(value+'T00:00:00Z'))}</option>)}
         <option value="all">All dates</option>
@@ -207,11 +212,6 @@ export function ClientContactSheet({records,token,onSaved}) {
       </select></label>
     </div>
     {issueCounts.length>0&&<p className="review-client-issue-counts">{issueCounts.map(([label,count])=>`${label} ${count}`).join(' · ')}</p>}
-    {pages>1&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
-      <button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
-      <span aria-live="polite">Page {page} of {pages} · {visible.length} records</span>
-      <button disabled={page===pages} onClick={()=>setPage(page+1)}>Next</button>
-    </nav>}
     <div className="review-client-grid">
       {visible.slice(start,start+pageSize).map(record=><article key={record.id} className="review-client-card">
         <div className="review-client-pair">
@@ -231,5 +231,10 @@ export function ClientContactSheet({records,token,onSaved}) {
       </article>)}
       {!visible.length&&<p>No matching portraits for this date.</p>}
     </div>
+    {pages>1&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
+      <button disabled={page===1} onClick={()=>changePage(page-1)}>Previous</button>
+      <span aria-live="polite">Page {page} of {pages} · {visible.length} records</span>
+      <button disabled={page===pages} onClick={()=>changePage(page+1)}>Next</button>
+    </nav>}
   </section>;
 }
