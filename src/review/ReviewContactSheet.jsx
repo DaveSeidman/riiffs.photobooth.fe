@@ -104,8 +104,17 @@ export default function ReviewContactSheet({records,token,kind,onSaved}) {
 }
 
 function ClientPortrait({record,token,kind,label}) {
-  const {url,imageError}=useThumbnail(record,token,kind);
-  return <figure>
+  const figure=useRef(null);
+  const [nearby,setNearby]=useState(false);
+  useEffect(()=>{
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setNearby(true);observer.disconnect();}
+    },{rootMargin:'400px'});
+    observer.observe(figure.current);
+    return()=>observer.disconnect();
+  },[]);
+  const {url,imageError}=useThumbnail(record,token,kind,nearby);
+  return <figure ref={figure}>
     {url?<img src={url} alt={label} decoding="async"/>:
       <div className="review-client-placeholder">{imageError?'Photo unavailable':'Loading photo…'}</div>}
     <figcaption>{label}</figcaption>
@@ -195,7 +204,7 @@ export function ClientContactSheet({records,token,onSaved}) {
   const issueCounts=Object.entries(feedbackLabels).map(([issue,label])=>[
     label,session.filter(record=>record.feedback?.some(item=>item.issues.includes(issue))).length,
   ]).filter(([,count])=>count);
-  const pageSize=12;
+  const [pageSize,setPageSize]=useState(20);
   const pages=Math.max(1,Math.ceil(visible.length/pageSize));
   const page=Math.min(requestedPage,pages);
   const start=(page-1)*pageSize;
@@ -231,10 +240,13 @@ export function ClientContactSheet({records,token,onSaved}) {
       </article>)}
       {!visible.length&&<p>No matching portraits for this date.</p>}
     </div>
-    {pages>1&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
+    {visible.length>0&&<nav className="review-client-pagination" aria-label="Contact sheet pages">
       <button disabled={page===1} onClick={()=>changePage(page-1)}>Previous</button>
       <span aria-live="polite">Page {page} of {pages} · {visible.length} records</span>
       <button disabled={page===pages} onClick={()=>changePage(page+1)}>Next</button>
+      <label>Per page <select value={pageSize} onChange={event=>{setPageSize(Number(event.target.value));changePage(1);}}>
+        {[20,40,80].map(size=><option key={size}>{size}</option>)}
+      </select></label>
     </nav>}
   </section>;
 }
