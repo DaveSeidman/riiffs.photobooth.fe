@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {appConfig} from '../config.js';
+import {track} from '../lib/analytics.js';
 import {assetUrl} from '../api.js';
 import './portraitTakeaway.css';
 import {useTakeawayFlash} from './useTakeawayFlash.js';
@@ -9,6 +10,8 @@ export default function PortraitTakeaway({photoId}) {
   const [waiting,setWaiting]=useState(false),[retry,setRetry]=useState(0);
   const [sharing,setSharing]=useState(false),[message,setMessage]=useState('');
   const tap=useRef(null);
+  const visit=useRef(null);
+  const loaded=useRef(null);
   const {hasBooth,flash}=useTakeawayFlash(photoId,'phone');
   const phoneTap=event=>{
     const start=tap.current;tap.current=null;
@@ -23,6 +26,9 @@ export default function PortraitTakeaway({photoId}) {
   useEffect(()=>{
     setPortrait(null);setError('');setMessage('');setWaiting(false);
     if(!photoId)return;
+    if(visit.current!==photoId){
+      visit.current=photoId;loaded.current=null;track("takeaway_view",{photoId});
+    }
     const controller=new AbortController();let timer,objectUrl;
     const started=Date.now();
     const load=async()=>{
@@ -38,6 +44,7 @@ export default function PortraitTakeaway({photoId}) {
         const blob=await image.blob();controller.signal.throwIfAborted();
         objectUrl=URL.createObjectURL(blob);
         setPortrait({url:objectUrl,file:new File([blob],data.filename,{type:blob.type||'image/jpeg'})});
+        if(loaded.current!==photoId){loaded.current=photoId;track("portrait_loaded",{photoId});}
         setWaiting(false);
       }catch(error){if(!controller.signal.aborted){setWaiting(false);setError(error instanceof TypeError||error instanceof SyntaxError?'Your portrait could not be loaded. Please try again.':error.message);}}
     };
@@ -51,15 +58,17 @@ export default function PortraitTakeaway({photoId}) {
     if(sharing||!portrait)return;
     if(event.detail===0)flash({action:'share',x:.5,y:.85});
     setSharing(true);setMessage('');
+    track('share_start',{photoId});
     try {
       if(nativeShare){
         // File preparation happens while loading, keeping the native share call
         // directly inside the tap gesture on iOS.
         await navigator.share({... (shareFile?{files:[portrait.file]}:{url:location.href}),title:'Your RiiFFS Lunar portrait'});
+        track('share_complete',{photoId});
       }else if(navigator.clipboard?.writeText){
-        await navigator.clipboard.writeText(location.href);setMessage('Photo link copied.');
+        await navigator.clipboard.writeText(location.href);track('link_copied',{photoId});setMessage('Photo link copied.');
       }else setMessage('Copy this page’s address to share your portrait.');
-    }catch(error){if(error.name!=='AbortError')setMessage('Sharing is unavailable. Use Download photo to save your portrait.');}
+    }catch(error){track(error.name==='AbortError'?'share_cancelled':'share_error',{photoId});if(error.name!=='AbortError')setMessage('Sharing is unavailable. Use Download photo to save your portrait.');}
     finally{setSharing(false);}
   };
   return <main className="portrait-takeaway" onPointerDownCapture={event=>{
@@ -72,7 +81,7 @@ export default function PortraitTakeaway({photoId}) {
         <img className="portrait-takeaway-photo" src={portrait.url} alt="Your Lunar fragrance portrait"/>
         <p className="portrait-takeaway-caption">Download or share your photo below.</p>
         <div className="portrait-takeaway-actions">
-          <a href={portrait.url} download={portrait.file.name} onClick={event=>{if(event.detail===0)flash({action:'download',x:.5,y:.85});}}>Download photo</a>
+          <a href={portrait.url} download={portrait.file.name} onClick={event=>{track('download_started',{photoId});if(event.detail===0)flash({action:'download',x:.5,y:.85});}}>Download photo</a>
           <button data-share onClick={share} disabled={sharing}>{shareFile?'Share photo':nativeShare?'Share link':'Copy photo link'}</button>
         </div>
         {message && <p role="status">{message}</p>}

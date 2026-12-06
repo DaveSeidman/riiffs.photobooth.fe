@@ -28,6 +28,7 @@ export function track(name, details = {}) {
     const event = {id:crypto.randomUUID?.() || `event-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, site:site(), environment:live?'live':'test'};
     if (['lunar-pulse','lunar-blush','custom'].includes(details.style)) event.style=details.style;
     if (['ai','local'].includes(details.mode)) event.mode=details.mode;
+    if (event.site === "takeaway" && /^\d{13}-[a-f0-9]{6}$/.test(details.photoId || "")) event.photoId = details.photoId;
     if (Number.isFinite(details.durationMs)) event.durationMs=Math.round(details.durationMs);
     queue.push(event); queue=queue.slice(-100); persist();
     if (gaEnabled && window.gtag) {
@@ -49,7 +50,7 @@ export function installAnalytics() {
     window.gtag('config',gaId,{send_page_view:false, page_location:publicLocation(), page_referrer:location.origin, allow_google_signals:false});
     const script=document.createElement('script');script.async=true;script.src=`https://www.googletagmanager.com/gtag/js?id=${gaId}`;document.head.append(script);
   }
-  if (site()==='booth') track('booth_view');
+  if (!/^#\/(?:review|takeaway)(?:\/|$)/.test(location.hash)) track('booth_view');
   window.setInterval(()=>void flush(),5000);
   window.addEventListener('online',()=>void flush());
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flush();});
